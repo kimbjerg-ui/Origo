@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" font-family="Arial, Helvetica, sans-serif" fill="#1C1A17">
+<rect width="800" height="560" fill="#FBF8F2"/>
+<text x="400" y="34" text-anchor="middle" font-family="Georgia, serif" font-size="24" font-weight="bold">Sarkomeret: afslappet og kontraheret</text>
+<g id="rel" transform="translate(60 80)">
+<text x="0" y="0" font-size="16" font-weight="bold">Afslappet</text>
+<g transform="translate(0 20)">
+<rect x="0" y="0" width="680" height="150" fill="#fff" stroke="#DDD3C4"/>
+<line x1="40" y1="10" x2="40" y2="140" stroke="#1C1A17" stroke-width="5"/><line x1="640" y1="10" x2="640" y2="140" stroke="#1C1A17" stroke-width="5"/>
+<g stroke="#B23A1E" stroke-width="4"><line x1="40" y1="35" x2="270" y2="35"/><line x1="40" y1="75" x2="270" y2="75"/><line x1="40" y1="115" x2="270" y2="115"/><line x1="410" y1="35" x2="640" y2="35"/><line x1="410" y1="75" x2="640" y2="75"/><line x1="410" y1="115" x2="640" y2="115"/></g>
+<g stroke="#2F5F9E" stroke-width="10" stroke-linecap="round"><line x1="190" y1="55" x2="490" y2="55"/><line x1="190" y1="95" x2="490" y2="95"/></g>
+<line x1="340" y1="40" x2="340" y2="110" stroke="#6B635A" stroke-width="2" stroke-dasharray="3 3"/>
+</g>
+<g font-size="12" fill="#4A443D" transform="translate(0 188)">
+<line x1="40" y1="0" x2="190" y2="0" stroke="#4A443D"/><text x="80" y="16">I-bånd (halvt)</text>
+<line x1="190" y1="0" x2="490" y2="0" stroke="#1C1A17" stroke-width="2"/><text x="310" y="16" font-weight="bold" fill="#1C1A17">A-bånd</text>
+<line x1="270" y1="-10" x2="410" y2="-10" stroke="#C6F432" stroke-width="4"/><text x="290" y="-16">H-zone</text>
+<text x="20" y="34">Z-linje</text><text x="620" y="34">Z-linje</text>
+</g>
+</g>
+<g transform="translate(60 340)">
+<text x="0" y="0" font-size="16" font-weight="bold">Kontraheret</text>
+<g transform="translate(0 20)">
+<rect x="0" y="0" width="680" height="150" fill="#fff" stroke="#DDD3C4"/>
+<line x1="150" y1="10" x2="150" y2="140" stroke="#1C1A17" stroke-width="5"/><line x1="530" y1="10" x2="530" y2="140" stroke="#1C1A17" stroke-width="5"/>
+<g stroke="#B23A1E" stroke-width="4"><line x1="150" y1="35" x2="330" y2="35"/><line x1="150" y1="75" x2="330" y2="75"/><line x1="150" y1="115" x2="330" y2="115"/><line x1="350" y1="35" x2="530" y2="35"/><line x1="350" y1="75" x2="530" y2="75"/><line x1="350" y1="115" x2="530" y2="115"/></g>
+<g stroke="#2F5F9E" stroke-width="10" stroke-linecap="round"><line x1="190" y1="55" x2="490" y2="55"/><line x1="190" y1="95" x2="490" y2="95"/></g>
+</g>
+<g font-size="13" fill="#1C1A17" transform="translate(0 196)"><text x="0" y="0"><tspan fill="#2F5F9E" font-weight="bold">Myosin</tspan> (tykke filamenter) trækker <tspan fill="#B23A1E" font-weight="bold">actin</tspan> (tynde filamenter) ind mod midten.</text><text x="0" y="20">Z-linjerne nærmer sig, I-bånd og H-zone bliver kortere, A-båndet er uændret.</text></g>
+</g>
+</svg>

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" font-family="Arial, Helvetica, sans-serif" fill="#1C1A17">
+<rect width="900" height="560" fill="#FBF8F2"/>
+<text x="450" y="34" text-anchor="middle" font-family="Georgia, serif" font-size="24" font-weight="bold">Tre planer, tre akser</text>
+<g id="p">
+<g transform="translate(40 70)">
+<rect x="0" y="0" width="260" height="440" rx="14" fill="#fff" stroke="#DDD3C4"/>
+<text x="130" y="32" text-anchor="middle" font-size="18" font-weight="bold">Sagittalplanet</text>
+<text x="130" y="52" text-anchor="middle" font-size="12" fill="#4A443D">deler kroppen i højre og venstre</text>
+<g fill="#E9DFC9" stroke="#8C7B62" stroke-width="2"><circle cx="130" cy="96" r="20"/><path d="M106 118 L154 118 L158 230 L102 230Z"/><path d="M106 230 L128 230 L124 330 L110 330Z"/><path d="M132 230 L154 230 L150 330 L136 330Z"/></g>
+<polygon points="122,70 138,62 138,340 122,348" fill="#C6F432" fill-opacity=".55" stroke="#4A6600"/>
+<line x1="60" y1="190" x2="200" y2="190" stroke="#B23A1E" stroke-width="3"/><text x="200" y="184" font-size="11" fill="#B23A1E">akse</text>
+<text x="20" y="372" font-size="13" font-weight="bold">Akse: frontal (venstre–højre)</text>
+<text x="20" y="394" font-size="13">Fleksion og ekstension</text><text x="20" y="414" font-size="13">Dorsal- og plantarfleksion</text>
+</g>
+<g transform="translate(320 70)">
+<rect x="0" y="0" width="260" height="440" rx="14" fill="#fff" stroke="#DDD3C4"/>
+<text x="130" y="32" text-anchor="middle" font-size="18" font-weight="bold">Frontalplanet</text>
+<text x="130" y="52" text-anchor="middle" font-size="12" fill="#4A443D">deler kroppen i for- og bagside</text>
+<g fill="#E9DFC9" stroke="#8C7B62" stroke-width="2"><circle cx="130" cy="96" r="20"/><path d="M106 118 L154 118 L158 230 L102 230Z"/><path d="M106 230 L128 230 L124 330 L110 330Z"/><path d="M132 230 L154 230 L150 330 L136 330Z"/></g>
+<rect x="66" y="70" width="128" height="270" fill="#C6F432" fill-opacity=".45" stroke="#4A6600"/>
+<circle cx="130" cy="190" r="6" fill="#B23A1E"/><text x="90" y="300" font-size="11" fill="#B23A1E">akse: ind i papiret</text>
+<text x="20" y="372" font-size="13" font-weight="bold">Akse: sagittal (forfra–bagud)</text>
+<text x="20" y="394" font-size="13">Abduktion og adduktion</text><text x="20" y="414" font-size="13">Lateralfleksion, inversion/eversion</text>
+</g>
+<g transform="translate(600 70)">
+<rect x="0" y="0" width="260" height="440" rx="14" fill="#fff" stroke="#DDD3C4"/>
+<text x="130" y="32" text-anchor="middle" font-size="18" font-weight="bold">Transversalplanet</text>
+<text x="130" y="52" text-anchor="middle" font-size="12" fill="#4A443D">deler kroppen i over- og underdel</text>
+<g fill="#E9DFC9" stroke="#8C7B62" stroke-width="2"><circle cx="130" cy="96" r="20"/><path d="M106 118 L154 118 L158 230 L102 230Z"/><path d="M106 230 L128 230 L124 330 L110 330Z"/><path d="M132 230 L154 230 L150 330 L136 330Z"/></g>
+<polygon points="40,200 180,200 220,170 80,170" fill="#C6F432" fill-opacity=".55" stroke="#4A6600"/>
+<line x1="130" y1="64" x2="130" y2="348" stroke="#B23A1E" stroke-width="3"/><text x="136" y="346" font-size="11" fill="#B23A1E">akse</text>
+<text x="20" y="372" font-size="13" font-weight="bold">Akse: longitudinal (lodret)</text>
+<text x="20" y="394" font-size="13">Ind- og udadrotation</text><text x="20" y="414" font-size="13">Pronation og supination</text>
+</g>
+</g>
+<text x="450" y="540" text-anchor="middle" font-size="13" fill="#4A443D">En bevægelse sker altid i et plan og om en akse, der står vinkelret på planet.</text>
+</svg>

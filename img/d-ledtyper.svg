@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 620" font-family="Arial, Helvetica, sans-serif" fill="#1C1A17">
+<rect width="900" height="620" fill="#FBF8F2"/>
+<text x="450" y="34" text-anchor="middle" font-family="Georgia, serif" font-size="24" font-weight="bold">De seks slags synoviale led</text>
+<g font-size="13">
+<g transform="translate(30 60)"><rect width="270" height="260" rx="14" fill="#fff" stroke="#DDD3C4"/>
+<path d="M70 150 A 65 65 0 0 1 200 150 L 200 160 L 70 160 Z" fill="#E9DFC9" stroke="#8C7B62" stroke-width="2"/><circle cx="135" cy="125" r="46" fill="#C6F432" stroke="#4A6600" stroke-width="2"/><rect x="122" y="40" width="26" height="40" fill="#C6F432" stroke="#4A6600" stroke-width="2"/>
+<text x="135" y="196" text-anchor="middle" font-size="17" font-weight="bold">Kugleled</text><text x="135" y="218" text-anchor="middle">3 akser · skulder, hofte</text></g>
+<g transform="translate(315 60)"><rect width="270" height="260" rx="14" fill="#fff" stroke="#DDD3C4"/>
+<path d="M60 70 L 210 70 L 210 110 A 30 30 0 0 1 150 110 A 30 30 0 0 1 120 110 A 30 30 0 0 1 60 110 Z" fill="#C6F432" stroke="#4A6600" stroke-width="2"/><path d="M60 160 L 60 126 A 30 30 0 0 0 120 126 A 30 30 0 0 0 150 126 A 30 30 0 0 0 210 126 L 210 160 Z" fill="#E9DFC9" stroke="#8C7B62" stroke-width="2"/>
+<text x="135" y="196" text-anchor="middle" font-size="17" font-weight="bold">Hængselled</text><text x="135" y="218" text-anchor="middle">1 akse · albuen (humeroulnar), IP-led</text></g>
+<g transform="translate(600 60)"><rect width="270" height="260" rx="14" fill="#fff" stroke="#DDD3C4"/>
+<rect x="115" y="50" width="40" height="110" rx="20" fill="#C6F432" stroke="#4A6600" stroke-width="2"/><path d="M80 90 A 56 22 0 0 0 190 90 L 190 116 A 56 22 0 0 1 80 116 Z" fill="#E9DFC9" stroke="#8C7B62" stroke-width="2" fill-opacity=".9"/>
+<text x="135" y="196" text-anchor="middle" font-size="17" font-weight="bold">Tapled (drejeled)</text><text x="135" y="218" text-anchor="middle">1 akse · atlas om dens, caput radii</text></g>
+<g transform="translate(30 340)"><rect width="270" height="260" rx="14" fill="#fff" stroke="#DDD3C4"/>
+<ellipse cx="135" cy="105" rx="70" ry="36" fill="#C6F432" stroke="#4A6600" stroke-width="2"/><path d="M55 120 Q 135 175 215 120 L 215 160 L 55 160 Z" fill="#E9DFC9" stroke="#8C7B62" stroke-width="2"/>
+<text x="135" y="196" text-anchor="middle" font-size="17" font-weight="bold">Ellipseled (æggeled)</text><text x="135" y="218" text-anchor="middle">2 akser · håndleddet (radiocarpea)</text></g>
+<g transform="translate(315 340)"><rect width="270" height="260" rx="14" fill="#fff" stroke="#DDD3C4"/>
+<path d="M65 70 Q 135 120 205 70 L 205 50 L 65 50 Z" fill="#C6F432" stroke="#4A6600" stroke-width="2"/><path d="M65 160 L 65 110 Q 135 70 205 110 L 205 160 Z" fill="#E9DFC9" stroke="#8C7B62" stroke-width="2"/>
+<text x="135" y="196" text-anchor="middle" font-size="17" font-weight="bold">Sadelled</text><text x="135" y="218" text-anchor="middle">2 akser · tommelens CMC-led</text></g>
+<g transform="translate(600 340)"><rect width="270" height="260" rx="14" fill="#fff" stroke="#DDD3C4"/>
+<rect x="60" y="66" width="150" height="40" rx="4" fill="#C6F432" stroke="#4A6600" stroke-width="2"/><rect x="60" y="112" width="150" height="40" rx="4" fill="#E9DFC9" stroke="#8C7B62" stroke-width="2"/><path d="M150 86 l30 0" stroke="#1C1A17" stroke-width="2"/><path d="M180 86 l-8 -5 l0 10z" fill="#1C1A17"/>
+<text x="135" y="196" text-anchor="middle" font-size="17" font-weight="bold">Planled (glideled)</text><text x="135" y="218" text-anchor="middle">glidning · facetled, mellem carpalknoglerne</text></g>
+</g>
+</svg>

@@ -1,0 +1,520 @@
+import { mount } from './viewer3d.js';
+import { eksamen } from './eksamen.js';
+{
+const OB = window.OB;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const dayStr = (d = new Date()) => d.toISOString().slice(0, 10);
+const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return dayStr(d); };
+const app = $('#app');
+const src = id => OB.PLANCHER[id]?.src || `img/${id}.webp`;
+const kilde = id => OB.PLANCHER[id]?.src ? 'Diagram: Øvebord.' : `Gray's Anatomy, fig. ${id.slice(1).replace(/[a-z]+$/, '')}.`;
+
+// ---------- kapitler ----------
+const KAPS = OB.KAPITLER.filter(k => k.klar && OB.LEKTIONER[k.id]);
+const KAP = Object.fromEntries(KAPS.map(k => [k.id, k]));
+const LES = id => OB.LEKTIONER[id];
+const OVER = { skulder: ['trap', 'delt', 'lat', 'pecmaj'], albue: ['brrad', 'prt', 'fcr', 'pl', 'fcu', 'ecrl', 'ecrb', 'ed', 'ecu', 'bic', 'tri', 'anc'] };
+const KEYS = {};
+for (const k of KAPS) {
+  const set = new Set(k.r3d || []);
+  for (const l of LES(k.id)) { (l.strukturer || []).forEach(x => set.add(x)); (l.nerver || []).forEach(x => set.add('n:' + x)); }
+  KEYS[k.id] = set;
+}
+const kapsOf = key => KAPS.filter(k => KEYS[k.id].has(key)).map(k => k.id);
+const nameOf = k => k && k.includes(':') ? k.slice(k.indexOf(':') + 1) : OB.MUSKLER[k]?.n || OB.KNOGLER[k]?.n || (window.BONE_NAMES?.[k]?.[0]) || k;
+const KIND = { n: 'Nerve', a: 'Arterie', v: 'Vene', l: 'Ledbånd, kapsel, brusk eller slimsæk', f: 'Fascie', x: 'Muskel', c: 'Brusk' };
+const lessonDone = kap => LES(kap).filter((_, i) => S.done[`${kap}-${i + 1}`]).length;
+
+// ---------- fremgang ----------
+const KEY = 'oevebord2';
+const DEF = { done: {}, quiz: {}, xp: 0, days: [], cards: {}, stats: {}, eksamen: '', sidst: '', scope: 'alt', scope3d: 'skulder' };
+let S = { ...DEF };
+try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
+if (!KAP[S.scope3d] || !KAP[S.scope3d].r3d) S.scope3d = KAPS.find(k => k.r3d).id;
+if (S.scope !== 'alt' && !KAP[S.scope]) S.scope = 'alt';
+// Fremgang: gemmes altid i browseren. Er man logget ind (valgfrit), gemmes den også på ens egen profil (Supabase, EU) og følger med på tværs af enheder.
+const CFG = window.OVB_CONFIG || {};
+const CLOUD = { sb: null, user: null, timer: 0, state: CFG.supabaseUrl ? 'ude' : 'local' };
+const save = () => {
+  S._t = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  if (CLOUD.user) { clearTimeout(CLOUD.timer); CLOUD.timer = setTimeout(push, 1500); }
+};
+async function push() {
+  try {
+    const { error } = await CLOUD.sb.from('fremgang').upsert({ user_id: CLOUD.user.id, data: S, updated_at: new Date().toISOString() });
+    if (error) throw error; setCloud('ok');
+  } catch (e) { setCloud('fejl'); }
+}
+async function pull() {
+  setCloud('henter');
+  try {
+    const { data, error } = await CLOUD.sb.from('fremgang').select('data').eq('user_id', CLOUD.user.id).maybeSingle();
+    if (error) throw error;
+    const d = data && data.data;
+    if (d && (d._t || 0) > (S._t || 0)) {
+      S = { ...DEF, ...d };
+      try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+      setCloud('ok'); route();
+    } else await push();
+  } catch (e) { setCloud('fejl'); }
+}
+function setCloud(st) { CLOUD.state = st; chips(); }
+(async () => {
+  if (!CFG.supabaseUrl || !CFG.supabaseKey) return;
+  try {
+    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+    CLOUD.sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } });
+    const { data } = await CLOUD.sb.auth.getSession();
+    if (data.session) { CLOUD.user = data.session.user; await pull(); } else setCloud('ude');
+    CLOUD.sb.auth.onAuthStateChange((ev, ses) => {
+      if (ev === 'SIGNED_IN' && ses && (!CLOUD.user || CLOUD.user.id !== ses.user.id)) { CLOUD.user = ses.user; pull(); }
+      if (ev === 'SIGNED_OUT') { CLOUD.user = null; setCloud('ude'); }
+    });
+  } catch (e) { setCloud('fejl'); }
+})();
+
+// ---------- login (valgfrit) ----------
+const ERR = m => /invalid login/i.test(m) ? 'Forkert e-mail eller adgangskode.' : /already registered|already exists/i.test(m) ? 'Der findes allerede en profil med den e-mail. Log ind i stedet.' : /password/i.test(m) && /6|short|least/i.test(m) ? 'Adgangskoden skal være på mindst 6 tegn.' : /email.*(invalid|valid)/i.test(m) ? 'E-mailen ser ikke rigtig ud.' : /rate|too many/i.test(m) ? 'For mange forsøg. Vent et par minutter, og prøv igen.' : /not confirmed/i.test(m) ? 'Bekræft din e-mail først. Tjek din indbakke.' : 'Noget gik galt: ' + m;
+function konto(mode) {
+  const old = $('#acc'); if (old) old.remove();
+  const d = document.createElement('div'); d.id = 'acc'; d.className = 'accw'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+  const close = () => { d.remove(); document.removeEventListener('keydown', k); };
+  const k = e => { if (e.key === 'Escape') close(); };
+  if (!CLOUD.sb) {
+    d.innerHTML = `<div class="accb"><h2>Profiler er ikke slået til endnu</h2><p class="mut">Din fremgang gemmes i denne browser, så du kan bruge alt uden profil.</p><div class="accr"><button class="btn" data-x>Luk</button></div></div>`;
+  } else if (CLOUD.user) {
+    d.innerHTML = `<div class="accb"><div class="eyebrow">Din profil</div><h2>${esc(CLOUD.user.email)}</h2>
+      <p class="mut">${{ ok: 'Din fremgang er gemt på profilen og følger dig på alle enheder.', henter: 'Henter din fremgang …', fejl: 'Kunne ikke gemme på profilen lige nu. Fremgangen er gemt i browseren og sendes, når forbindelsen er tilbage.' }[CLOUD.state] || ''}</p>
+      <div class="accr"><button class="btn acc" data-out>Log ud</button><a class="btn" href="#privatliv" data-x>Privatliv</a><button class="btn" data-x>Luk</button></div>
+      <details class="accdel"><summary>Slet min profil</summary><p class="mut">Profilen og al gemt fremgang slettes for altid. Det kan ikke fortrydes.</p><button class="btn warn" data-del>Slet profil og fremgang</button></details>
+      <p class="accm" role="status"></p></div>`;
+  } else {
+    const up = mode === 'op';
+    d.innerHTML = `<form class="accb"><div class="eyebrow">Valgfrit</div><h2>${up ? 'Opret profil' : 'Log ind'}</h2>
+      <p class="mut">${up ? 'Med en profil gemmes din fremgang, så du kan fortsætte på telefon, computer og iPad. Du kan sagtens bruge Øvebord uden.' : 'Log ind for at hente din fremgang på denne enhed.'}</p>
+      <label>E-mail<input type="email" name="e" autocomplete="email" required></label>
+      <label>Adgangskode<input type="password" name="p" autocomplete="${up ? 'new-password' : 'current-password'}" minlength="6" required>${up ? '<small class="mut">Mindst 6 tegn.</small>' : ''}</label>
+      ${up ? '<p class="mut acct">Vi gemmer kun din e-mail og din fremgang. <a href="#privatliv" data-x>Sådan behandler vi dine data</a>.</p>' : ''}
+      <div class="accr"><button class="btn acc" type="submit">${up ? 'Opret profil' : 'Log ind'}</button><button class="btn" type="button" data-x>Annullér</button></div>
+      <p class="accm" role="status"></p>
+      <p class="acct">${up ? 'Har du allerede en profil? <a href="#" data-sw="ind">Log ind</a>' : 'Ny her? <a href="#" data-sw="op">Opret en profil</a>'}</p></form>`;
+  }
+  document.body.appendChild(d); document.addEventListener('keydown', k);
+  d.addEventListener('click', async e => {
+    if (e.target === d || e.target.closest('[data-x]')) return close();
+    const sw = e.target.closest('[data-sw]'); if (sw) { e.preventDefault(); return konto(sw.dataset.sw); }
+    if (e.target.closest('[data-out]')) { await CLOUD.sb.auth.signOut(); try { localStorage.removeItem(KEY); } catch (x) {} location.hash = '#hjem'; location.reload(); }
+    if (e.target.closest('[data-del]')) {
+      const m = $('.accm', d); m.textContent = 'Sletter …';
+      const { error } = await CLOUD.sb.rpc('slet_mig');
+      if (error) { m.textContent = ERR(error.message); return; }
+      await CLOUD.sb.auth.signOut(); try { localStorage.removeItem(KEY); } catch (x) {} location.hash = '#hjem'; location.reload();
+    }
+  });
+  const f = $('form', d);
+  if (f) {
+    f.e.focus();
+    f.onsubmit = async e => {
+      e.preventDefault(); const m = $('.accm', f), btn = $('[type=submit]', f); btn.disabled = true; m.textContent = mode === 'op' ? 'Opretter …' : 'Logger ind …';
+      const cred = { email: f.e.value.trim(), password: f.p.value };
+      const { data, error } = mode === 'op' ? await CLOUD.sb.auth.signUp(cred) : await CLOUD.sb.auth.signInWithPassword(cred);
+      btn.disabled = false;
+      if (error) { m.textContent = ERR(error.message); return; }
+      if (!data.session) { m.textContent = 'Næsten færdig: tjek din e-mail, og tryk på linket for at bekræfte. Log derefter ind her.'; return; }
+      CLOUD.user = data.session.user; close(); await pull();
+    };
+  } else $('button', d).focus();
+}
+$('#chips').addEventListener('click', e => { if (e.target.closest('.cloud')) konto('op'); });
+
+function privatliv() {
+  app.innerHTML = `<article class="prose priv"><div class="kick">Privatliv</div><h1>Sådan behandler Øvebord dine data</h1>
+  <p class="lead">Kort sagt: du kan bruge alt uden profil. Opretter du en profil, gemmer vi kun det, der skal til for at din fremgang følger dig.</p>
+  <h2>Uden profil</h2><p>Din fremgang (færdige lektioner, quizsvar, repetitionskort, XP, eksamensdato og en evt. holdkode) gemmes kun i din egen browser. Intet sendes til os.</p>
+  <h2>Med profil</h2><p>Vi gemmer din e-mail, en krypteret version af din adgangskode og din fremgang. Data ligger hos Supabase på servere i EU. Vi bruger dem kun til at vise dig din egen fremgang: de sælges ikke, deles ikke og bruges ikke til reklame. Andre brugere kan ikke se dine data.</p>
+  <h2>Cookies og sporing</h2><p>Øvebord bruger ingen reklame- eller statistikcookies. Når du er logget ind, gemmer browseren en login-nøgle, så du ikke skal logge ind hver gang.</p>
+  <h2>Dine rettigheder</h2><p>Du kan til enhver tid slette din profil og al gemt fremgang: tryk på profilknappen øverst og vælg «Slet min profil». Spørgsmål kan sendes til Kim Bjerg, der står bag Øvebord.</p>
+  <p class="mut">Plancher og 3D-modeller er under åbne licenser, se bunden af siden. Forelæsningsmaterialet er holdets og er låst med en holdkode.</p></article>`;
+}
+function touch(xp) {
+  const t = dayStr(); if (!S.days.includes(t)) S.days.push(t);
+  S.xp += xp || 0; save(); chips();
+}
+function streak() {
+  const set = new Set(S.days); let d = dayStr(); if (!set.has(d)) d = addDays(d, -1);
+  let n = 0; while (set.has(d)) { n++; d = addDays(d, -1); } return n;
+}
+function chips() {
+  const s = streak();
+  const cl = { ok: ['Gemt på din profil', 'Din fremgang følger dig på alle enheder. Tryk for at se profilen.'], henter: ['Henter fremgang …', ''], fejl: ['Gemt i browseren', 'Kunne ikke nå din profil lige nu. Fremgangen er gemt i browseren.'], ude: ['Log ind', 'Valgfrit: log ind for at gemme din fremgang på tværs af enheder.'], local: ['Gemt i browseren', 'Din fremgang gemmes i denne browser.'] }[CLOUD.state];
+  $('#chips').innerHTML = `<button type="button" class="chip cloud ${CLOUD.state}" title="${cl[1]}"><i></i>${cl[0]}</button><span class="chip">${s} ${s === 1 ? 'dag' : 'dage'} i træk</span><span class="chip acc">${S.xp} XP</span>`;
+}
+
+// ---------- kort til repetition ----------
+const FIELD = { inn: 'Hvilken nerve innerverer', i: 'Hvor hæfter', o: 'Hvor udspringer' };
+const CARDS = [];
+for (const [k, m] of Object.entries(OB.MUSKLER)) {
+  const kaps = kapsOf(k); if (!kaps.length) continue;
+  for (const f of Object.keys(FIELD)) {
+    const near = Object.entries(OB.MUSKLER).filter(([k2]) => k2 !== k && kapsOf(k2).some(c => kaps.includes(c))).map(([, x]) => x[f]);
+    const all = [...new Set(near.length >= 3 ? near : Object.values(OB.MUSKLER).map(x => x[f]))].filter(v => v !== m[f]);
+    CARDS.push({ id: `m:${k}:${f}`, kaps, q: `${FIELD[f]} <i class="la">${esc(m.n)}</i>?`, a: m[f], d: all, x: `${m.n}: ${f === 'inn' ? m.inn + ' (' + m.rod + ')' : m[f]}.` });
+  }
+}
+for (const [k, n] of Object.entries(OB.NERVER)) {
+  const kaps = kapsOf('n:' + k); const use = kaps.length ? kaps : [KAPS[0].id];
+  const all = Object.values(OB.NERVER).map(x => x.til).filter(v => v !== n.til);
+  CARDS.push({ id: `n:${k}`, kaps: use, q: `Hvad innerverer <i class="la">${esc(n.n)}</i>?`, a: n.til, d: all, x: `${n.n} (${n.rod}) fra ${n.fra.toLowerCase()}. ${n.note}` });
+}
+for (const k of KAPS) LES(k.id).forEach((l, n) => l.quiz.forEach((q, j) => CARDS.push({ id: `q:${k.id}-${n + 1}-${j}`, kaps: [k.id], q: esc(q.q), a: q.a[q.r], d: q.a.filter((_, x) => x !== q.r), x: q.x })));
+const CARD = Object.fromEntries(CARDS.map(c => [c.id, c]));
+const INT = [0, 1, 2, 4, 8, 16];
+const inScope = (c, sc) => sc === 'alt' || c.kaps.includes(sc);
+function dueList(sc = S.scope) {
+  const t = dayStr(), pool = CARDS.filter(c => inScope(c, sc));
+  const due = pool.filter(c => S.cards[c.id] && S.cards[c.id].due <= t);
+  const fresh = pool.filter(c => !S.cards[c.id]);
+  return shuf(due).concat(shuf(fresh).slice(0, 8)).slice(0, 15);
+}
+function grade(id, ok) {
+  const t = dayStr(), c = S.cards[id] || { box: 0 };
+  c.box = ok ? Math.min(c.box + 1, 5) : 1; c.due = ok ? addDays(t, INT[c.box]) : t; S.cards[id] = c;
+  const st = S.stats[id] || { r: 0, w: 0 }; ok ? st.r++ : st.w++; st.t = t; S.stats[id] = st;
+}
+const opts4 = (a, d) => shuf([a, ...shuf(d).slice(0, 3)]);
+
+// ---------- lightbox ----------
+const lb = $('#lb');
+function openPlate(id) {
+  const p = OB.PLANCHER[id]; if (!p) return;
+  $('#lbT').textContent = p.t; $('#lbC').textContent = p.d + ' ' + kilde(id);
+  $('#lbI').src = src(id); $('#lbI').alt = p.t; lb.classList.remove('z'); lb.hidden = false; $('#lbX').focus();
+}
+$('#lbX').onclick = () => { lb.hidden = true; };
+$('#lbI').onclick = () => lb.classList.toggle('z');
+lb.addEventListener('click', e => { if (e.target === lb) lb.hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !lb.hidden) lb.hidden = true; });
+
+// ---------- visninger ----------
+const kapCard = k => {
+  if (!k.klar || !KAP[k.id]) return `<div class="kap off"><span class="nr">${k.nr}</span><b>${esc(k.titel)}</b><span class="bar"><i style="width:0"></i></span><small>Bygges om til det nye format</small></div>`;
+  const n = lessonDone(k.id), L = LES(k.id);
+  return `<a class="kap on" href="#${k.id}"><span class="nr">${k.nr}</span><b>${esc(k.titel)}</b><span class="bar"><i style="width:${Math.round(n / L.length * 100)}%"></i></span><small>${n} af ${L.length} lektioner</small></a>`;
+};
+function parseLesson(h) { const m = /^([a-z]+)-(\d+)$/.exec(h || ''); return m && KAP[m[1]] && LES(m[1])[+m[2] - 1] ? [m[1], +m[2] - 1] : null; }
+
+function home() {
+  let [kap, li] = parseLesson(S.sidst) || [KAPS[0].id, 0];
+  const L = LES(kap), les = L[li], last = `${kap}-${li + 1}`, n = lessonDone(kap), pct = Math.round(n / L.length * 100);
+  const due = dueList('alt').length;
+  const days = S.eksamen ? Math.ceil((new Date(S.eksamen + 'T12:00:00') - new Date(dayStr() + 'T12:00:00')) / 864e5) : null;
+  const known = CARDS.filter(c => S.cards[c.id] && S.cards[c.id].box >= 3).length;
+  const weak = Object.entries(S.stats).filter(([id, s]) => CARD[id] && s.w > 0).sort((a, b) => (b[1].w - b[1].r) - (a[1].w - a[1].r)).slice(0, 3);
+  const h = new Date().getHours(), tid = h < 10 ? 'morgen' : h < 17 ? 'dag' : 'aften';
+  const started = Object.keys(S.done).length > 0;
+  app.innerHTML = `
+  <div class="hero">
+    <div><div class="kick">Anatomi for fysioterapeutstuderende</div><h1>Hvad vil du lære i <i style="font-weight:500">${tid}</i>?</h1></div>
+    <div class="stats">
+      <div class="stat">${days !== null && days >= 0 ? `<b>${days}</b><span>dage til eksamen · <button id="setEx">ændr</button></span>` : `<b>–</b><span><button id="setEx">Sæt eksamensdato</button></span>`}</div>
+      <div class="stat"><b class="acc">${known}</b><span>af ${CARDS.length} kort sidder</span></div>
+    </div>
+  </div>
+  <div id="exBox" hidden class="card" style="margin:-10px 0 24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center"><label for="exD">Eksamensdato</label><input id="exD" type="date" value="${esc(S.eksamen)}" style="font:16px var(--sans);min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--s2);color:var(--ink)"><button class="btn acc" id="exOk">Gem</button></div>
+  <div class="duo">
+    <a class="cont" href="#${last}">
+      <img src="${src(les.plancher[0])}" alt="">
+      <span class="eyebrow">${started ? 'Fortsæt hvor du slap' : 'Start her'}</span>
+      <span class="t">${esc(KAP[kap].titel)} · ${les.nr}. ${esc(les.titel)}</span>
+      <p>${esc(les.intro)}</p>
+      <span style="display:flex;align-items:center;gap:14px;margin-top:8px;flex-wrap:wrap;position:relative"><span class="btn acc">${S.done[last] ? 'Gennemgå igen' : started ? 'Fortsæt lektionen' : 'Start lektionen'}</span><span class="note">Kapitlet er ${pct} % færdigt</span></span>
+    </a>
+    <div class="card rep">
+      <span class="eyebrow">Dagens repetition</span>
+      <span class="n">${due} <span style="font-size:20px;font-weight:500">kort</span></span>
+      <span style="color:var(--ink2)">Det, du er ved at glemme, og nogle nye. Omkring ${Math.max(1, Math.round(due * 0.4))} minutter.</span>
+      <a class="btn line" href="#oev" id="goRep" style="margin-top:auto">Start runden</a>
+    </div>
+  </div>
+  <a class="exban" href="#eksamen"><span><span class="eyebrow">Eksamen · 2. semester</span><b>Regioner, generelle spørgsmål, fysiologi og prøveeksamen</b><span class="mut">Modelbesvarelser, stikord og mundtlig træning på tid.</span></span><span class="btn line">Åbn eksamen →</span></a>
+  <section aria-labelledby="kh" style="margin-bottom:34px"><h2 id="kh" style="margin-bottom:14px">Kapitler</h2><div class="kgrid">${OB.KAPITLER.map(kapCard).join('')}</div></section>
+  <section class="card" aria-labelledby="wh"><h2 id="wh" style="font-size:22px;margin-bottom:8px">Det driller dig lige nu</h2>${weak.length
+    ? `<ul class="plain weak">${weak.map(([id, s]) => `<li><span>${CARD[id].q}</span><span>${s.w} forkert, ${s.r} rigtigt</span></li>`).join('')}</ul>`
+    : `<p class="mut" style="margin:0">Her samler Øvebord det, du svarer forkert på, så du ved, hvad du skal øve. Tag en lektion eller en repetitionsrunde for at komme i gang.</p>`}</section>`;
+  $('#setEx').onclick = () => { const b = $('#exBox'); b.hidden = !b.hidden; if (!b.hidden) $('#exD').focus(); };
+  $('#exOk').onclick = () => { S.eksamen = $('#exD').value; save(); home(); };
+  $('#goRep').onclick = () => { S.scope = 'alt'; pmode = 'kort'; save(); };
+}
+
+function chapters() {
+  app.innerHTML = `<div class="kick">Lær</div><h1 style="margin-bottom:8px">Kapitler</h1><p class="lead" style="margin-bottom:26px">Hvert kapitel er en række korte lektioner med plancher, 3D eller diagrammer, tekst, klinik og en test til sidst. Start med kapitel I, hvis anatomiens sprog er nyt for dig.</p>
+  <div class="kgrid">${OB.KAPITLER.map(kapCard).join('')}</div>`;
+}
+
+function chapter(kap) {
+  const k = KAP[kap], L = LES(kap);
+  app.innerHTML = `<div class="kick">Kapitel ${k.nr}</div><h1>${esc(k.titel)}</h1><p class="lead" style="margin-bottom:28px">${esc(k.intro)}</p>
+  <div class="mgrid">${L.map((l, i) => `<a class="card" href="#${kap}-${i + 1}" style="text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:8px;padding:0;overflow:hidden">
+    <span style="display:grid;place-items:center;height:170px;background:var(--paper)"><img src="${src(l.plancher[0])}" alt="" style="max-height:150px;max-width:90%;object-fit:contain"></span>
+    <span style="padding:4px 18px 18px;display:flex;flex-direction:column;gap:6px"><span class="kick">Lektion ${l.nr} · ca. ${l.min} min${S.done[`${kap}-${i + 1}`] ? ' · <b style="color:var(--acc-ink)">✓ gennemført</b>' : ''}</span><b style="font:600 22px var(--serif)">${esc(l.titel)}</b><span class="mut small">${esc(l.intro)}</span></span></a>`).join('')}</div>`;
+}
+
+// ---------- lektion ----------
+function lesson(kap, i) {
+  const K = KAP[kap], L = LES(kap), l = L[i], id = `${kap}-${i + 1}`; S.sidst = id; save();
+  const t3 = l.tredje;
+  app.innerHTML = `<div class="lesson">
+  <aside class="lside" aria-label="Lektioner i ${esc(K.titel)}">
+    <a href="#${kap}" class="eyebrow" style="text-decoration:none">Kapitel ${K.nr} · ${esc(K.titel)}</a>
+    <div class="bar"><i style="width:${Math.round(lessonDone(kap) / L.length * 100)}%"></i></div>
+    <ol>${L.map((x, j) => `<li><a href="#${kap}-${j + 1}"${j === i ? ' aria-current="page"' : ''}><span class="nr">${x.nr}</span>${esc(x.titel)}${S.done[`${kap}-${j + 1}`] ? '<span class="ok">✓</span>' : ''}</a></li>`).join('')}</ol>
+  </aside>
+  <article class="lart">
+    <div><div class="kick">Lektion ${l.nr} · ca. ${l.min} minutter · +40 XP</div><h1 style="margin-top:6px">${esc(l.titel)}</h1><p class="lead">${esc(l.intro)}</p></div>
+    <figure class="fig" style="margin:0">
+      <div class="ftabs" role="tablist">${l.anim ? '<button role="tab" aria-selected="true" data-t="an">Animation</button>' : ''}<button role="tab" aria-selected="${!l.anim}" data-t="pl">Plancher</button>${t3 ? '<button role="tab" aria-selected="false" data-t="3d">3D-model</button>' : ''}<span class="sp note" id="fHint">Tryk på planchen for at zoome</span></div>
+      <div id="fBody"></div>
+    </figure>
+    ${l.afsnit.map(a => `<section class="sect"><h2>${esc(a.h)}</h2>${a.p}</section>`).join('')}
+    ${l.strukturer.length ? `<section><h2 style="margin-bottom:14px">Musklerne</h2><div class="mgrid">${l.strukturer.map(k => mcard(k, true)).join('')}</div></section>` : ''}
+    ${l.nerver ? `<section><h2 style="margin-bottom:14px">Nerverne</h2><div class="mgrid">${l.nerver.map(ncard).join('')}</div></section>` : ''}
+    <section class="klin"><h2>I klinikken</h2>${l.klinik}</section>
+    <section class="card quiz" id="quiz" aria-live="polite"></section>
+    <nav style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">${i > 0 ? `<a class="btn ghost" href="#${kap}-${i}">← ${esc(L[i - 1].titel)}</a>` : '<span></span>'}${i < L.length - 1 ? `<a class="btn ghost" href="#${kap}-${i + 2}">${esc(L[i + 1].titel)} →</a>` : ''}</nav>
+  </article></div>`;
+  const fig = { tab: l.anim ? 'an' : 'pl', p: 0, v: null };
+  const body = $('#fBody');
+  function plates() {
+    const pid = l.plancher[fig.p], p = OB.PLANCHER[pid];
+    body.innerHTML = `<div class="plate"><button class="pimg" id="pBig" aria-label="Åbn ${esc(p.t)} i fuld størrelse"><img src="${src(pid)}" alt="${esc(p.t)}"></button>
+      <div class="pcap"><b>${p.src ? 'Diagram' : 'Fig. ' + esc(pid.slice(1).replace(/[a-z]+$/, ''))}</b> · ${esc(p.t)}. ${esc(p.d)}</div>
+      <div class="thumbs">${l.plancher.map((x, j) => `<button aria-pressed="${j === fig.p}" data-p="${j}" aria-label="${esc(OB.PLANCHER[x].t)}"><img src="${src(x)}" alt=""></button>`).join('')}</div></div>`;
+    $('#pBig').onclick = () => openPlate(pid);
+    body.querySelector('.thumbs').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { fig.p = +b.dataset.p; plates(); } };
+    $('#fHint').textContent = 'Tryk på planchen for at zoome';
+  }
+  async function three(sel) {
+    body.innerHTML = `<div class="v3" id="v3"></div><div class="v3bar">
+      <button class="pill" data-v="front">Forfra</button><button class="pill" data-v="back">Bagfra</button><button class="pill" data-v="right">Fra siden</button><button class="pill" data-v="top">Oppefra</button>
+      ${(t3.skjul || []).map(k => `<button class="pill" data-h="${k}" aria-pressed="false">Vis ${esc(nameOf(k).replace(/^Mm?\. /, ''))}</button>`).join('')}
+      <button class="pill" id="vOnly" aria-pressed="false">Kun valgt + knogler</button><button class="pill" id="vReset">Nulstil</button></div>
+      <div class="v3sel" id="v3sel"><span class="mut">Træk for at dreje. Tryk på en muskel for at se, hvad den hedder. Lysegrøn = valgt, rød = lektionens fokus.</span></div>`;
+    $('#fHint').textContent = K.side || 'Højre side';
+    fig.v = await mount($('#v3'), { both: t3.both || K.both, vis: t3.vis, fokus: t3.fokus, skjul: t3.skjul, frameKeys: t3.frame, view: t3.view, name: nameOf, onPick: k => pickInfo(k) });
+    if (!fig.v) return;
+    const LG = { n: 'Nerver', kar: 'Kar', led: 'Ledbånd og kapsler' }, ly = fig.v.layers();
+    if (ly.length) body.querySelector('#vReset').insertAdjacentHTML('beforebegin', ly.map(l => `<button class="pill lag" data-l="${l}" aria-pressed="false"><i class="dot ${l}"></i>${LG[l]}</button>`).join(''));
+    body.querySelector('.v3bar').onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.v) fig.v.view(b.dataset.v);
+      if (b.dataset.h) b.setAttribute('aria-pressed', fig.v.toggleHidden(b.dataset.h));
+      if (b.dataset.l) b.setAttribute('aria-pressed', fig.v.layer(b.dataset.l, b.getAttribute('aria-pressed') !== 'true'));
+      if (b.id === 'vOnly') { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); fig.v.only(on); }
+      if (b.id === 'vReset') { fig.v.reset(); pickInfo(null); }
+    };
+    if (sel) { fig.v.select(sel, true); pickInfo(sel, true); }
+  }
+  function pickInfo(k, quiet) {
+    if (!quiet && fig.v) fig.v.select(k);
+    const m = OB.MUSKLER[k], b = OB.KNOGLER[k];
+    $('#v3sel').innerHTML = !k ? '<span class="mut">Intet valgt. Tryk på en struktur i modellen.</span>'
+      : k.includes(':') ? `<b class="la" style="font-size:18px">${esc(nameOf(k))}</b> · <span class="mut">${KIND[k[0]] || ''}</span>`
+      : m ? `<b class="la" style="font-size:18px">${esc(m.n)}</b> · ${esc(m.inn)} <span class="rod">${esc(m.rod)}</span><br><span class="mut">${esc(m.f)}</span>`
+      : `<b class="la" style="font-size:18px">${esc(nameOf(k))}</b>${b ? ` · ${esc(b.da)}<br><span class="mut">Find: ${esc(b.punkter.join(', '))}.</span>` : ''}`;
+  }
+  function tab(t, sel) {
+    fig.tab = t; $$('.ftabs [data-t]').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
+    t === 'pl' ? plates() : t === 'an' ? anim() : three(sel);
+  }
+  async function anim() {
+    body.innerHTML = '';
+    $('#fHint').textContent = 'Træk i grafen for at spole';
+    const m = await import(`./anim/${l.anim}.js`);
+    if (fig.tab === 'an' && body.isConnected) m.mount(body);
+  }
+  $('.ftabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b && b.dataset.t !== fig.tab) tab(b.dataset.t); };
+  app.querySelectorAll('[data-show3d]').forEach(b => b.onclick = () => { $('.fig').scrollIntoView({ behavior: 'smooth', block: 'start' }); if (fig.tab === '3d' && fig.v) { fig.v.select(b.dataset.show3d, true); pickInfo(b.dataset.show3d, true); } else tab('3d', b.dataset.show3d); });
+  l.anim ? anim() : plates();
+  quiz(kap, i);
+}
+
+function mcard(k, btn) {
+  const m = OB.MUSKLER[k];
+  return `<div class="card mcard"><div class="eyebrow">${esc(m.g)}</div><h3>${esc(m.n)}</h3>
+  <dl class="facts"><dt>Udspring</dt><dd>${esc(m.o)}</dd><dt>Hæfte</dt><dd>${esc(m.i)}</dd><dt>Innervation</dt><dd>${esc(m.inn)} <span class="rod">${esc(m.rod)}</span></dd><dt>Funktion</dt><dd>${esc(m.f)}</dd></dl>
+  ${btn && OB.MUSKLER[k].r3 !== false ? `<button class="btn ghost" data-show3d="${k}" style="align-self:flex-start;min-height:40px">Vis i 3D</button>` : ''}</div>`;
+}
+function ncard(k) {
+  const n = OB.NERVER[k];
+  return `<div class="card mcard"><div class="eyebrow">${esc(n.fra)}</div><h3>${esc(n.n)}</h3>
+  <dl class="facts"><dt>Rødder</dt><dd><span class="rod">${esc(n.rod)}</span></dd><dt>Forsyner</dt><dd>${esc(n.til)}</dd>${n.note ? `<dt>Husk</dt><dd>${esc(n.note)}</dd>` : ''}</dl></div>`;
+}
+
+function quiz(kap, i) {
+  const L = LES(kap), l = L[i], id = `${kap}-${i + 1}`;
+  const box = $('#quiz'); const st = { i: 0, ok: 0, picked: null };
+  const order = l.quiz.map(q => { const o = shuf(q.a.map((a, j) => ({ a, r: j === q.r }))); return { ...q, o }; });
+  function draw() {
+    if (st.i >= order.length) {
+      const best = Math.max(st.ok, S.quiz[id]?.best || 0); S.quiz[id] = { best, of: order.length };
+      const first = !S.done[id]; S.done[id] = true; touch(first ? 40 : 0);
+      const nxk = KAPS[KAPS.findIndex(k => k.id === kap) + 1];
+      const next = i + 1 < L.length ? `<a class="btn acc" href="#${kap}-${i + 2}">Næste lektion: ${esc(L[i + 1].titel)}</a>`
+        : `<a class="btn acc" href="#oev" id="qOev">Øv hele kapitlet</a>${nxk ? `<a class="btn ghost" href="#${nxk.id}-1">Næste kapitel: ${esc(nxk.titel)}</a>` : ''}`;
+      box.innerHTML = `<div class="qhead"><h2>Lektionen er gennemført</h2><span class="chip acc">${st.ok} af ${order.length} rigtige${first ? ' · +40 XP' : ''}</span></div>
+        <p style="margin:0;color:var(--ink2)">${st.ok === order.length ? 'Alt rigtigt. Kortene fra lektionen kommer med i din repetition.' : 'Det, du svarede forkert på, kommer igen i repetitionen.'}</p>
+        <div class="done">${next}<button class="btn ghost" id="qAgain">Tag testen igen</button></div>`;
+      $('#qAgain').onclick = () => { st.i = 0; st.ok = 0; st.picked = null; draw(); };
+      $('#qOev') && ($('#qOev').onclick = () => { S.scope = kap; S.scope3d = kap; pmode = 'kort'; save(); });
+      return;
+    }
+    const q = order[st.i], done = st.picked !== null;
+    box.innerHTML = `<div class="qhead"><h2>Tjek dig selv <span style="font:600 14px var(--sans);color:var(--acc-ink)">+10 XP pr. rigtigt svar</span></h2><span class="mut small">${st.i + 1} af ${order.length}</span></div>
+      <p class="qq">${esc(q.q)}</p>
+      <div class="opts" role="group">${q.o.map((o, j) => `<button class="opt${done ? (o.r ? ' right' : j === st.picked ? ' wrongo' : '') : ''}" data-j="${j}"${done ? ' aria-disabled="true"' : ''}>${String.fromCharCode(97 + j)}) ${esc(o.a)}${done && o.r ? ' ✓' : ''}</button>`).join('')}</div>
+      ${done ? `<div class="expl${q.o[st.picked].r ? '' : ' bad'}"><b>${q.o[st.picked].r ? 'Rigtigt.' : 'Ikke helt.'}</b> ${esc(q.x)}</div><div><button class="btn acc" id="qNext">${st.i + 1 < order.length ? 'Næste spørgsmål' : 'Se resultat'}</button></div>` : ''}`;
+    box.querySelector('.opts').onclick = e => {
+      const b = e.target.closest('[data-j]'); if (!b || st.picked !== null) return;
+      st.picked = +b.dataset.j; const ok = q.o[st.picked].r; if (ok) st.ok++; touch(ok ? 10 : 0); draw(); $('#qNext')?.focus();
+    };
+    $('#qNext') && ($('#qNext').onclick = () => { st.i++; st.picked = null; draw(); });
+  }
+  draw();
+}
+
+// ---------- øv ----------
+let pmode = 'kort';
+function practice() {
+  const scopes = pmode === 'kort' ? [['alt', 'Alle kapitler'], ...KAPS.map(k => [k.id, k.titel])] : KAPS.filter(k => k.r3d).map(k => [k.id, k.titel]);
+  const cur = pmode === 'kort' ? S.scope : S.scope3d;
+  app.innerHTML = `<div class="prac"><div class="kick">Øv</div><h1>Øv dig</h1>
+    <p class="lead">Repetitionen husker, hvad du kan, og spørger oftere om det, du glemmer. 3D-runden tester, om du kan genkende musklerne på modellen.</p>
+    <div class="modes" role="group" aria-label="Vælg øvelse"><button class="mode" data-m="kort" aria-pressed="${pmode === 'kort'}">Dagens repetition</button><button class="mode" data-m="3d" aria-pressed="${pmode === '3d'}">Find i 3D</button></div>
+    <div class="v3bar" role="group" aria-label="Vælg kapitel" style="padding:0;border:0;margin:-8px 0 20px">${scopes.map(([id, t]) => `<button class="pill" data-s="${id}" aria-pressed="${id === cur}">${esc(t)}</button>`).join('')}</div>
+    <div id="pBody"></div></div>`;
+  $('.modes').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { pmode = b.dataset.m; practice(); } };
+  app.querySelector('[aria-label="Vælg kapitel"]').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; if (pmode === 'kort') S.scope = b.dataset.s; else S.scope3d = b.dataset.s; save(); practice(); };
+  pmode === 'kort' ? cardRound() : find3d(S.scope3d);
+}
+function cardRound() {
+  const body = $('#pBody'), list = dueList(); const st = { i: 0, ok: 0, picked: null, opts: null };
+  if (!list.length) { body.innerHTML = `<div class="card"><h2 style="font-size:22px">Ingen kort i dag</h2><p class="mut">Du er helt ajour her. Kom tilbage i morgen, vælg et andet kapitel, eller prøv Find i 3D.</p></div>`; return; }
+  function draw() {
+    if (st.i >= list.length) {
+      body.innerHTML = `<div class="card quiz"><h2>Runden er færdig</h2><p style="margin:0;color:var(--ink2)">${st.ok} af ${list.length} rigtige. Kortene, du svarede forkert på, kommer igen snart.</p><div class="done"><a class="btn acc" href="#hjem">Til forsiden</a><button class="btn ghost" id="again">Ny runde</button></div></div>`;
+      $('#again').onclick = cardRound; return;
+    }
+    const c = list[st.i]; st.opts ||= opts4(c.a, c.d); const done = st.picked !== null;
+    body.innerHTML = `<div class="card quiz"><div class="qhead"><span class="eyebrow">${S.cards[c.id] ? 'Repetition' : 'Nyt kort'}</span><span class="mut small">${st.i + 1} af ${list.length} · ${st.ok} rigtige</span></div>
+      <div class="bar"><i style="width:${st.i / list.length * 100}%"></i></div>
+      <p class="qq" style="font-size:22px;font-family:var(--serif)">${c.q}</p>
+      <div class="opts">${st.opts.map((o, j) => `<button class="opt${done ? (o === c.a ? ' right' : j === st.picked ? ' wrongo' : '') : ''}" data-j="${j}"${done ? ' aria-disabled="true"' : ''}>${esc(o)}</button>`).join('')}</div>
+      ${done ? `<div class="expl${st.opts[st.picked] === c.a ? '' : ' bad'}"><b>${st.opts[st.picked] === c.a ? 'Rigtigt.' : 'Ikke helt.'}</b> ${esc(c.x)}</div><div><button class="btn acc" id="nx">Næste</button></div>` : ''}</div>`;
+    body.querySelector('.opts').onclick = e => {
+      const b = e.target.closest('[data-j]'); if (!b || st.picked !== null) return;
+      st.picked = +b.dataset.j; const ok = st.opts[st.picked] === c.a; if (ok) st.ok++; grade(c.id, ok); touch(ok ? 10 : 0); draw(); $('#nx')?.focus();
+    };
+    $('#nx') && ($('#nx').onclick = () => { st.i++; st.picked = null; st.opts = null; draw(); });
+  }
+  draw();
+}
+async function find3d(kap) {
+  const K = KAP[kap], body = $('#pBody');
+  body.innerHTML = `<div class="fig"><div class="v3" id="fv"></div><div class="v3bar"><button class="pill" data-v="front">Forfra</button><button class="pill" data-v="back">Bagfra</button><button class="pill" data-v="right">Fra siden</button><button class="pill" id="sup" aria-pressed="false">Skjul de overfladiske muskler</button></div></div><div class="card quiz" id="fq" style="margin-top:16px"><span class="mut">Henter modellen …</span></div>`;
+  const pool = K.r3d.filter(k => OB.MUSKLER[k] && k !== 'subcl');
+  const st = { t: null, type: 'name', done: false, ok: 0, all: 0, opts: [] };
+  const v = await mount($('#fv'), { both: K.both, vis: K.r3d, fokus: [], frameKeys: K.f3d, view: K.view3d || 'front', name: nameOf, onPick: k => { if (st.type === 'find' && !st.done && k) answer(k === st.t, k); } });
+  if (!v) { $('#fq').innerHTML = '<span class="mut">3D-modellen kunne ikke hentes.</span>'; return; }
+  v.quiz = true;
+  body.querySelector('.v3bar').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.v) v.view(b.dataset.v);
+    if (b.id === 'sup') { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); (OVER[kap] || []).forEach(k => v.toggleHidden(k)); }
+  };
+  function next() {
+    let t; do { t = pool[Math.random() * pool.length | 0]; } while (t === st.t && pool.length > 1);
+    st.t = t; st.done = false; st.type = Math.random() < 0.5 ? 'name' : 'find';
+    st.opts = opts4(OB.MUSKLER[t].n, pool.filter(k => k !== t).map(k => OB.MUSKLER[k].n));
+    if (st.type === 'name') { v.select(t); v.view((K.front || []).includes(t) ? 'front' : 'back'); } else { v.select(null); v.view(K.view3d || 'front'); }
+    draw();
+  }
+  function answer(ok, k) {
+    st.done = true; st.all++; if (ok) st.ok++; touch(ok ? 10 : 0);
+    grade(`m:${st.t}:inn`, ok);
+    if (st.type === 'find') { v.select(st.t); if (!ok) v.wrong(k); }
+    draw(ok, k);
+  }
+  function draw(ok, k) {
+    const m = OB.MUSKLER[st.t];
+    $('#fq').innerHTML = `<div class="qhead"><span class="eyebrow">${st.type === 'name' ? 'Hvad hedder den lysegrønne muskel?' : 'Tryk på musklen i modellen'}</span><span class="mut small">${st.ok} af ${st.all} rigtige</span></div>
+      ${st.type === 'find' ? `<p class="qq" style="font:500 italic 26px var(--serif)">${esc(m.n)}</p><p class="note" style="margin:0">Drej modellen, og skjul de overfladiske muskler, hvis du skal ind til de dybe.</p>` : `<div class="opts">${st.opts.map(o => `<button class="opt${st.done ? (o === m.n ? ' right' : '') : ''}" data-o="${esc(o)}"${st.done ? ' aria-disabled="true"' : ''}>${esc(o)}</button>`).join('')}</div>`}
+      ${st.done ? `<div class="expl${ok ? '' : ' bad'}"><b>${ok ? 'Rigtigt.' : 'Ikke helt.'}</b> ${st.type === 'find' && !ok && k ? `Du trykkede på ${esc(nameOf(k))} (orange). ` : ''}${esc(m.n)}: ${esc(m.f)}</div>` : ''}
+      <div><button class="btn ${st.done ? 'acc' : 'ghost'}" id="fn">${st.done ? 'Næste' : 'Spring over'}</button></div>`;
+    const o = $('#fq .opts'); if (o) o.onclick = e => { const b = e.target.closest('[data-o]'); if (!b || st.done) return; const ok = b.dataset.o === m.n; b.classList.add(ok ? 'right' : 'wrongo'); answer(ok); };
+    $('#fn').onclick = next;
+  }
+  next();
+}
+
+// ---------- opslag ----------
+let lsel = null;
+function lookup() {
+  app.innerHTML = `<div class="kick">Opslag</div><h1 style="margin-bottom:22px">Slå op</h1>
+  <div class="look"><div class="llist"><input type="search" id="lq" placeholder="Søg muskel, nerve, knogle eller funktion" aria-label="Søg"><div class="lres" id="lres"></div></div><div class="ldet" id="ldet"></div></div>`;
+  const items = [
+    ...Object.entries(OB.MUSKLER).filter(([k]) => kapsOf(k).length).map(([k, m]) => ({ g: 'Muskler', k, t: m.n, s: [m.n, m.o, m.i, m.inn, m.f, m.g].join(' ') })),
+    ...Object.entries(OB.NERVER).map(([k, n]) => ({ g: 'Nerver', k: 'n:' + k, t: n.n, s: [n.n, n.til, n.fra, n.note].join(' ') })),
+    ...Object.entries(OB.KNOGLER).map(([k, b]) => ({ g: 'Knogler', k, t: b.n, s: [b.n, b.da, ...b.punkter].join(' ') })),
+    { g: 'Plancher', k: 'plancher', t: 'Alle plancher', s: 'planche gray billede tegning' }
+  ];
+  function list(f) {
+    f = (f || '').toLowerCase().trim();
+    const hit = items.filter(x => !f || x.s.toLowerCase().includes(f));
+    $('#lres').innerHTML = hit.length ? ['Muskler', 'Nerver', 'Knogler', 'Plancher'].map(g => { const h = hit.filter(x => x.g === g); return h.length ? `<div class="grp">${g}</div>` + h.map(x => `<button data-k="${x.k}" aria-pressed="${x.k === lsel}">${esc(x.t)}</button>`).join('') : ''; }).join('') : '<p class="mut" style="padding:14px;margin:0">Ingen træf.</p>';
+  }
+  const gal = ids => `<div class="gal">${ids.map(id => `<button data-pl="${id}"><img src="${src(id)}" alt=""><span>${esc(OB.PLANCHER[id].t)}</span></button>`).join('')}</div>`;
+  async function det(k) {
+    lsel = k; list($('#lq').value); const d = $('#ldet');
+    if (!k || k === 'plancher') {
+      d.innerHTML = `<h2>Plancher fra Gray's Anatomy</h2><p class="mut" style="margin:0">${Object.keys(OB.PLANCHER).length} plancher. Tryk på en for at se den i fuld størrelse.</p>${gal(Object.keys(OB.PLANCHER))}`;
+      d.querySelector('.gal').onclick = e => { const b = e.target.closest('[data-pl]'); if (b) openPlate(b.dataset.pl); };
+      return;
+    }
+    if (k.startsWith('n:')) { d.innerHTML = ncard(k.slice(2)); return; }
+    const pl = Object.entries(OB.PL_M).filter(([id, ms]) => ms.includes(k) && OB.PLANCHER[id]).map(([id]) => id);
+    if (OB.MUSKLER[k]) d.innerHTML = mcard(k) + `<div class="fig"><div class="v3" id="lv" style="height:min(56vh,460px)"></div></div>` + (pl.length ? `<h3>Ses på plancherne</h3>${gal(pl)}` : '');
+    else { const b = OB.KNOGLER[k]; d.innerHTML = `<div class="card mcard"><div class="eyebrow">Knogle</div><h3>${esc(b.n)} <span class="mut" style="font-style:normal;font-size:16px">· ${esc(b.da)}</span></h3><p style="margin:0;color:var(--ink2)">Knoglepunkter: ${esc(b.punkter.join(', '))}.</p></div><div class="fig"><div class="v3" id="lv" style="height:min(56vh,460px)"></div></div>`; }
+    d.querySelector('.gal')?.addEventListener('click', e => { const b = e.target.closest('[data-pl]'); if (b) openPlate(b.dataset.pl); });
+    const K = KAP[kapsOf(k).filter(c => KAP[c].r3d && KAP[c].r3d.includes(k)).at(-1)];
+    if (!K) { $('#lv')?.closest('.fig')?.remove(); return; }
+    const v = await mount($('#lv'), { both: K.both, vis: K.r3d, fokus: [k], view: (K.front || []).includes(k) ? 'front' : 'back', name: nameOf });
+    if (v && lsel === k) v.select(k, true);
+  }
+  list(); $('#lq').oninput = e => list(e.target.value);
+  $('#lres').onclick = e => { const b = e.target.closest('[data-k]'); if (b) det(b.dataset.k); };
+  det(lsel || 'plancher');
+}
+
+// ---------- router ----------
+function route() {
+  const h = location.hash.slice(1) || 'hjem';
+  const les = parseLesson(h), kap = KAP[h];
+  const sec = les || kap ? 'laer' : h.startsWith('eks') ? 'eksamen' : h;
+  $$('nav.main a').forEach(a => { if (a.dataset.r === sec) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (les) lesson(les[0], les[1]);
+  else if (kap) chapter(h);
+  else if (h === 'laer') chapters();
+  else if (h === 'oev') practice();
+  else if (h === 'opslag') lookup();
+  else if (h === 'privatliv') privatliv();
+  else if (h === 'eksamen' || h.startsWith('eks/')) { eksamen({ app, S, save, src, openPlate, route }, h.slice(4)); }
+  else home();
+  window.scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+chips(); route();
+}

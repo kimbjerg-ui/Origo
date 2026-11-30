@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 640" font-family="Arial, Helvetica, sans-serif" fill="#1C1A17">
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1C1A17"/></marker></defs>
+<rect width="800" height="640" fill="#FBF8F2"/>
+<style>text{paint-order:stroke;stroke:#FBF8F2;stroke-width:4px;stroke-linejoin:round}</style>
+<text x="400" y="34" text-anchor="middle" font-family="Georgia, serif" font-size="24" font-weight="bold">Anatomisk grundstilling og retninger</text>
+<g id="fig" fill="#E9DFC9" stroke="#8C7B62" stroke-width="2">
+<circle cx="250" cy="100" r="30"/><rect x="240" y="128" width="20" height="16"/>
+<path d="M205 145 L295 145 L300 300 L200 300 Z"/>
+<path d="M205 150 L180 290 L172 360 L188 362 L200 292 L215 175 Z"/><path d="M295 150 L320 290 L328 360 L312 362 L300 292 L285 175 Z"/>
+<path d="M205 300 L245 300 L240 470 L232 545 L212 545 L212 470 Z"/><path d="M255 300 L295 300 L288 470 L288 545 L268 545 L260 470 Z"/>
+</g>
+<g stroke="#1C1A17" stroke-width="2.5" fill="none" marker-start="url(#a)" marker-end="url(#a)">
+<line x1="110" y1="70" x2="110" y2="540"/><line x1="330" y1="230" x2="440" y2="230"/><line x1="350" y1="330" x2="350" y2="440"/>
+</g>
+<line x1="150" y1="230" x2="245" y2="230" stroke="#1C1A17" stroke-width="2.5" marker-end="url(#a)"/>
+<g font-size="15" font-weight="bold"><text x="40" y="60">Kranial (superior)</text><text x="40" y="566">Kaudal (inferior)</text>
+<text x="150" y="220">Medial</text><text x="370" y="220">Lateral</text><text x="362" y="342">Proksimal</text><text x="362" y="436">Distal</text></g>
+<g font-size="12" fill="#4A443D"><text x="150" y="248">mod midtlinjen</text><text x="370" y="248">væk fra midtlinjen</text><text x="362" y="358">tæt på kroppen</text><text x="362" y="452">længere ude</text></g>
+<g transform="translate(560 80)">
+<text x="60" y="0" text-anchor="middle" font-size="14" font-weight="bold">Set fra siden</text>
+<g fill="#E9DFC9" stroke="#8C7B62" stroke-width="2"><circle cx="60" cy="40" r="26"/><path d="M40 70 L82 70 L86 230 L36 230 Z"/><path d="M42 230 L80 230 L76 420 L50 420 Z"/><path d="M50 420 L90 420 L90 436 L50 436Z"/></g>
+<g stroke="#1C1A17" stroke-width="2.5" marker-start="url(#a)" marker-end="url(#a)"><line x1="-30" y1="160" x2="150" y2="160"/></g>
+<text x="-50" y="148" font-size="14" font-weight="bold">Posterior</text><text x="-50" y="182" font-size="12" fill="#4A443D">dorsal, bagtil</text>
+<text x="108" y="148" font-size="14" font-weight="bold">Anterior</text><text x="108" y="182" font-size="12" fill="#4A443D">ventral, fortil</text>
+</g>
+<g font-size="13" fill="#1C1A17" transform="translate(40 604)"><text x="0" y="0">Også: superficiel/profund, ipsi-/kontralateral, palmar (håndfladen), plantar (fodsålen), dorsal (hånd- og fodryg).</text></g>
+<text x="40" y="626" font-size="12" fill="#4A443D">Grundstilling: oprejst, blikket frem, armene ned langs siden og håndfladerne fremad.</text>
+</svg>

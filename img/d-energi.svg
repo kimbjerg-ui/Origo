@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" font-family="Arial, Helvetica, sans-serif" fill="#1C1A17">
+<rect width="800" height="520" fill="#FBF8F2"/>
+<text x="400" y="34" text-anchor="middle" font-family="Georgia, serif" font-size="24" font-weight="bold">Energisystemerne ved maksimalt arbejde</text>
+<g transform="translate(90 70)">
+<line x1="0" y1="360" x2="640" y2="360" stroke="#1C1A17" stroke-width="2"/><line x1="0" y1="0" x2="0" y2="360" stroke="#1C1A17" stroke-width="2"/>
+<g font-size="12" fill="#4A443D"><text x="-8" y="364" text-anchor="end">0</text><text x="-8" y="184" text-anchor="end">50</text><text x="-8" y="8" text-anchor="end">100 %</text>
+<text x="0" y="380" text-anchor="middle">0</text><text x="35" y="380" text-anchor="middle">10 s</text><text x="107" y="380" text-anchor="middle">30 s</text><text x="213" y="380" text-anchor="middle">1 min</text><text x="427" y="380" text-anchor="middle">2 min</text><text x="640" y="380" text-anchor="middle">3 min</text></g>
+<text x="320" y="408" text-anchor="middle" font-size="13" font-weight="bold">Tid med maksimal indsats</text>
+<text transform="translate(-58 180) rotate(-90)" text-anchor="middle" font-size="13" font-weight="bold">Andel af energien</text>
+<path d="M0 30 C 20 40, 40 200, 80 300 C 110 345, 160 355, 640 358" stroke="#B23A1E" stroke-width="4" fill="none"/>
+<path d="M0 330 C 40 200, 80 120, 130 110 C 200 110, 260 220, 360 300 C 450 340, 560 350, 640 350" stroke="#7A6A3A" stroke-width="4" fill="none"/>
+<path d="M0 352 C 80 340, 150 300, 230 220 C 320 120, 450 70, 640 50" stroke="#2F5F9E" stroke-width="4" fill="none"/>
+<g font-size="14" font-weight="bold"><text x="52" y="60" fill="#B23A1E">ATP-CP</text><text x="150" y="100" fill="#7A6A3A">Anaerob glykolyse</text><text x="470" y="44" fill="#2F5F9E">Aerob forbrænding</text></g>
+</g>
+<g font-size="12" fill="#4A443D"><text x="90" y="500">Kurverne er skematiske. Alle tre systemer kører hele tiden; kurverne viser, hvilket der dominerer.</text></g>
+</svg>
