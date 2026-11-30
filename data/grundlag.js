@@ -1,5 +1,5 @@
-// Øvebord · Kapitel I: Bevægelser og planer, og kapitel II: Knogler og led.
-// Diagrammer: Øvebord. Plancher: Gray's Anatomy (1918), offentligt domæne.
+// Origo · Kapitel I: Bevægelser og planer, og kapitel II: Knogler og led.
+// Diagrammer: Origo. Plancher: Gray's Anatomy (1918), offentligt domæne.
 Object.assign(OB.PLANCHER, {
   'd-retninger': { t: 'Anatomisk grundstilling og retninger', d: 'Alle retninger beskrives ud fra grundstillingen, uanset hvordan patienten ligger.', src: 'img/d-retninger.svg' },
   'd-planer': { t: 'Tre planer, tre akser', d: 'Sagittal-, frontal- og transversalplanet med deres akser og bevægelser.', src: 'img/d-planer.svg' },

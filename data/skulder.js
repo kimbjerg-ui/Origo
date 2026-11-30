@@ -1,5 +1,5 @@
-// Øvebord · indhold. Kapitel III: Skulderen.
-// Teksterne er skrevet til Øvebord. Plancher: Gray's Anatomy (1918), offentligt domæne.
+// Origo · indhold. Kapitel III: Skulderen.
+// Teksterne er skrevet til Origo. Plancher: Gray's Anatomy (1918), offentligt domæne.
 window.OB = window.OB || {};
 OB.PL_M = { g409: ['trap', 'levsc', 'rhomb', 'lat', 'delt', 'infra', 'tmaj'], g203: ['supra', 'infra', 'tmin', 'tmaj', 'delt', 'trap'], g818: ['supra', 'infra', 'tmin', 'delt', 'tri'], g207: ['subsc', 'lat', 'tmaj', 'pecmaj', 'delt', 'corb', 'brach'], g200: ['trap', 'delt', 'pecmaj'] };
 

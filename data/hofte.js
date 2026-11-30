@@ -1,4 +1,4 @@
-// Øvebord · Kapitel V: Hofte og knæ. Plancher: Gray's Anatomy (1918), offentligt domæne.
+// Origo · Kapitel V: Hofte og knæ. Plancher: Gray's Anatomy (1918), offentligt domæne.
 Object.assign(OB.PLANCHER, {
   g235: { t: 'Os coxae, udvendig flade', d: 'Ilium, ischium og pubis mødes i acetabulum.' },
   g241: { t: 'Bækkenet', d: 'De to os coxae og os sacrum danner en ring.' },

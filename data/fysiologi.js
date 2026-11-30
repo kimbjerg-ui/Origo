@@ -1,4 +1,4 @@
-// Øvebord · Kapitel IX: Fysiologi under arbejde. Diagrammer: Øvebord. Plancher: Gray's Anatomy (1918), offentligt domæne.
+// Origo · Kapitel IX: Fysiologi under arbejde. Diagrammer: Origo. Plancher: Gray's Anatomy (1918), offentligt domæne.
 Object.assign(OB.PLANCHER, {
   g365: { t: 'Muskelformer', d: 'Parallelfibret (A), unipennat (B) og bipennat (C). Fjerformede muskler har flere fibre og mere kraft.' },
   'd-sarkomer': { t: 'Sarkomeret afslappet og kontraheret', d: 'Myosin trækker actin ind mod midten. Filamenterne bliver ikke kortere, de glider forbi hinanden.', src: 'img/d-sarkomer.svg' },

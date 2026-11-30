@@ -1,4 +1,4 @@
-// Øvebord · Kapitel VI: Fod og ankel. Plancher: Gray's Anatomy (1918), offentligt domæne.
+// Origo · Kapitel VI: Fod og ankel. Plancher: Gray's Anatomy (1918), offentligt domæne.
 Object.assign(OB.PLANCHER, {
   g258: { t: 'Tibia og fibula forfra', d: 'Malleolus medialis er tibias ende, malleolus lateralis er fibulas.' },
   g268: { t: 'Fodens knogler, fodryggen', d: 'Talus, calcaneus, naviculare, cuboideum, de tre cuneiformia, metatarsi og phalanges.' },

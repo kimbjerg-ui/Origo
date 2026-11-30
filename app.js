@@ -10,7 +10,7 @@ const dayStr = (d = new Date()) => d.toISOString().slice(0, 10);
 const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return dayStr(d); };
 const app = $('#app');
 const src = id => OB.PLANCHER[id]?.src || `img/${id}.webp`;
-const kilde = id => OB.PLANCHER[id]?.src ? 'Diagram: Øvebord.' : `Gray's Anatomy, fig. ${id.slice(1).replace(/[a-z]+$/, '')}.`;
+const kilde = id => OB.PLANCHER[id]?.src ? 'Diagram: Origo.' : `Gray's Anatomy, fig. ${id.slice(1).replace(/[a-z]+$/, '')}.`;
 
 // ---------- kapitler ----------
 const KAPS = OB.KAPITLER.filter(k => k.klar && OB.LEKTIONER[k.id]);
@@ -95,7 +95,7 @@ function konto(mode) {
   } else {
     const up = mode === 'op';
     d.innerHTML = `<form class="accb"><div class="eyebrow">Valgfrit</div><h2>${up ? 'Opret profil' : 'Log ind'}</h2>
-      <p class="mut">${up ? 'Med en profil gemmes din fremgang, så du kan fortsætte på telefon, computer og iPad. Du kan sagtens bruge Øvebord uden.' : 'Log ind for at hente din fremgang på denne enhed.'}</p>
+      <p class="mut">${up ? 'Med en profil gemmes din fremgang, så du kan fortsætte på telefon, computer og iPad. Du kan sagtens bruge Origo uden.' : 'Log ind for at hente din fremgang på denne enhed.'}</p>
       <label>E-mail<input type="email" name="e" autocomplete="email" required></label>
       <label>Adgangskode<input type="password" name="p" autocomplete="${up ? 'new-password' : 'current-password'}" minlength="6" required>${up ? '<small class="mut">Mindst 6 tegn.</small>' : ''}</label>
       ${up ? '<p class="mut acct">Vi gemmer kun din e-mail og din fremgang. <a href="#privatliv" data-x>Sådan behandler vi dine data</a>.</p>' : ''}
@@ -132,12 +132,12 @@ function konto(mode) {
 $('#chips').addEventListener('click', e => { if (e.target.closest('.cloud')) konto('op'); });
 
 function privatliv() {
-  app.innerHTML = `<article class="prose priv"><div class="kick">Privatliv</div><h1>Sådan behandler Øvebord dine data</h1>
+  app.innerHTML = `<article class="prose priv"><div class="kick">Privatliv</div><h1>Sådan behandler Origo dine data</h1>
   <p class="lead">Kort sagt: du kan bruge alt uden profil. Opretter du en profil, gemmer vi kun det, der skal til for at din fremgang følger dig.</p>
   <h2>Uden profil</h2><p>Din fremgang (færdige lektioner, quizsvar, repetitionskort, XP, eksamensdato og en evt. holdkode) gemmes kun i din egen browser. Intet sendes til os.</p>
   <h2>Med profil</h2><p>Vi gemmer din e-mail, en krypteret version af din adgangskode og din fremgang. Data ligger hos Supabase på servere i EU. Vi bruger dem kun til at vise dig din egen fremgang: de sælges ikke, deles ikke og bruges ikke til reklame. Andre brugere kan ikke se dine data.</p>
-  <h2>Cookies og sporing</h2><p>Øvebord bruger ingen reklame- eller statistikcookies. Når du er logget ind, gemmer browseren en login-nøgle, så du ikke skal logge ind hver gang.</p>
-  <h2>Dine rettigheder</h2><p>Du kan til enhver tid slette din profil og al gemt fremgang: tryk på profilknappen øverst og vælg «Slet min profil». Spørgsmål kan sendes til Kim Bjerg, der står bag Øvebord.</p>
+  <h2>Cookies og sporing</h2><p>Origo bruger ingen reklame- eller statistikcookies. Når du er logget ind, gemmer browseren en login-nøgle, så du ikke skal logge ind hver gang.</p>
+  <h2>Dine rettigheder</h2><p>Du kan til enhver tid slette din profil og al gemt fremgang: tryk på profilknappen øverst og vælg «Slet min profil». Spørgsmål kan sendes til Kim Bjerg, der står bag Origo.</p>
   <p class="mut">Plancher og 3D-modeller er under åbne licenser, se bunden af siden. Forelæsningsmaterialet er holdets og er låst med en holdkode.</p></article>`;
 }
 function touch(xp) {
@@ -244,7 +244,7 @@ function home() {
   <section aria-labelledby="kh" style="margin-bottom:34px"><h2 id="kh" style="margin-bottom:14px">Kapitler</h2><div class="kgrid">${OB.KAPITLER.map(kapCard).join('')}</div></section>
   <section class="card" aria-labelledby="wh"><h2 id="wh" style="font-size:22px;margin-bottom:8px">Det driller dig lige nu</h2>${weak.length
     ? `<ul class="plain weak">${weak.map(([id, s]) => `<li><span>${CARD[id].q}</span><span>${s.w} forkert, ${s.r} rigtigt</span></li>`).join('')}</ul>`
-    : `<p class="mut" style="margin:0">Her samler Øvebord det, du svarer forkert på, så du ved, hvad du skal øve. Tag en lektion eller en repetitionsrunde for at komme i gang.</p>`}</section>`;
+    : `<p class="mut" style="margin:0">Her samler Origo det, du svarer forkert på, så du ved, hvad du skal øve. Tag en lektion eller en repetitionsrunde for at komme i gang.</p>`}</section>`;
   $('#setEx').onclick = () => { const b = $('#exBox'); b.hidden = !b.hidden; if (!b.hidden) $('#exD').focus(); };
   $('#exOk').onclick = () => { S.eksamen = $('#exD').value; save(); home(); };
   $('#goRep').onclick = () => { S.scope = 'alt'; pmode = 'kort'; save(); };

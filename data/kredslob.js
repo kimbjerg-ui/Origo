@@ -1,4 +1,4 @@
-// Øvebord · Kapitel VIII: Hjerte, lunger og kredsløb. Plancher: Gray's Anatomy (1918), offentligt domæne. Diagrammer: Øvebord.
+// Origo · Kapitel VIII: Hjerte, lunger og kredsløb. Plancher: Gray's Anatomy (1918), offentligt domæne. Diagrammer: Origo.
 Object.assign(OB.PLANCHER, {
   g490: { t: 'Hjertet og lungerne forfra', d: 'Hjertesækken er åbnet. Hjertet ligger i mediastinum mellem lungerne.' },
   g491: { t: 'Hjertet bagfra', d: 'Venstre atrium og lungevenerne ligger bagerst.' },

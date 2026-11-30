@@ -1,5 +1,5 @@
-// Øvebord · indhold. Kapitel IV: Albue, underarm og hånd.
-// Teksterne er skrevet til Øvebord. Plancher: Gray's Anatomy (1918), offentligt domæne.
+// Origo · indhold. Kapitel IV: Albue, underarm og hånd.
+// Teksterne er skrevet til Origo. Plancher: Gray's Anatomy (1918), offentligt domæne.
 Object.assign(OB.PLANCHER, {
   g213: { t: 'Ulna og radius forfra', d: 'Olecranon, processus coronoideus, caput og tuberositas radii og de to processus styloidei, med muskelfæsterne tegnet ind.' },
   g219: { t: 'Håndens knogler, håndfladesiden', d: 'Carpus, metacarpus og phalanges med muskelfæsterne tegnet ind.' },

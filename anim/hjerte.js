@@ -1,4 +1,4 @@
-// Øvebord · Hjertecyklussen. Interaktiv animation (SVG). Tegnet og programmeret til Øvebord.
+// Origo · Hjertecyklussen. Interaktiv animation (SVG). Tegnet og programmeret til Origo.
 // Tid t går fra 0 til 1 over én hjertecyklus (0,8 s ved puls 75). t = 0 er starten af P-takken.
 
 const NS = 'http://www.w3.org/2000/svg';

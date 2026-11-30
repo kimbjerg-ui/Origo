@@ -1,4 +1,4 @@
-# Øvebord
+# Origo
 
 Anatomi og fysiologi for fysioterapeutstuderende: lektioner, 3D-modeller, repetition og eksamenstræning.
 

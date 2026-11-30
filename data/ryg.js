@@ -1,4 +1,4 @@
-// Øvebord · Kapitel VII: Ryg, bug og hals. Plancher: Gray's Anatomy (1918), offentligt domæne.
+// Origo · Kapitel VII: Ryg, bug og hals. Plancher: Gray's Anatomy (1918), offentligt domæne.
 Object.assign(OB.PLANCHER, {
   g84: { t: 'Halshvirvel set ovenfra', d: 'Foramen transversarium og den kløvede processus spinosus.' },
   g86: { t: 'Atlas (C1) set ovenfra', d: 'Atlas har intet corpus, kun en ring.' },

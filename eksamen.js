@@ -1,4 +1,4 @@
-// Øvebord · Eksamen. Regioner, generelle spørgsmål, fysiologi, prøveeksamen og mundtlig træning.
+// Origo · Eksamen. Regioner, generelle spørgsmål, fysiologi, prøveeksamen og mundtlig træning.
 // Bygges til eksamen.js sammen med figur-hjælperne (se build).
 let X; // kontekst fra app.js
 const OB = window.OB;
@@ -110,7 +110,7 @@ const TYPE = { Kendt: 'Kendt spørgsmål', Ekstra: 'Ekstra', 'Øvelse': 'Øvelse
 const plRow = pl => (pl && pl.length) ? `<section class="esec"><h2>Plancher</h2><div class="ethumbs">${pl.filter(p => OB.PLANCHER[p]).map(p => `<button data-pl="${p}" title="${esc(OB.PLANCHER[p].t)}"><img loading="lazy" src="${X.src(p)}" alt="${esc(OB.PLANCHER[p].t)}"><span>${esc(OB.PLANCHER[p].t)}</span></button>`).join('')}</div></section>` : '';
 const bindPl = root => $$('[data-pl]', root).forEach(b => b.onclick = () => X.openPlate(b.dataset.pl));
 
-// muskel → lektion i Øvebord (hvis den findes)
+// muskel → lektion i Origo (hvis den findes)
 let MLES = null;
 function lessonOf(name) {
   if (!MLES) { MLES = {}; for (const [kap, L] of Object.entries(OB.LEKTIONER)) L.forEach((l, i) => (l.strukturer || []).forEach(k => { const m = OB.MUSKLER[k]; if (m) MLES[m.n.toLowerCase()] = `${kap}-${i + 1}`; })); }

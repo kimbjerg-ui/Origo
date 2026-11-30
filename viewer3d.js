@@ -1,5 +1,5 @@
-// Øvebord · 3D-visning af en kropsregion. Arm, ben og skelet: Open3DModel (AnatomyTOOL, CC BY-SA 4.0). Ryg: BodyParts3D (CC BY-SA 2.1 Japan).
-// Bygget videre på 3D-motoren fra det første Øvebord. Viser kun højre side.
+// Origo · 3D-visning af en kropsregion. Arm, ben og skelet: Open3DModel (AnatomyTOOL, CC BY-SA 4.0). Ryg: BodyParts3D (CC BY-SA 2.1 Japan).
+// Bygget videre på 3D-motoren fra det første Origo. Viser kun højre side.
 let T, OC, GL, MO, loading = null, PARTS = null;
 const CACHE = {};
 const BONES = {"b_vertebraethoracicae":["Vertebrae thoracicae","Brysthvirvler"],"b_vertebraecervicales":["Vertebrae cervicales","Halshvirvler"],"b_vertebraelumbales":["Vertebrae lumbales","Lændehvirvler"],"b_clavicula":["Clavicula","Kraveben"],"b_scapula":["Scapula","Skulderblad"],"b_ossacrum":["Os sacrum","Korsben"],"b_oscoxae":["Os coxae","Hofteben"],"b_phalangesfod":["Phalanges (fod)","Tåknogler"],"b_humerus":["Humerus","Overarmsknogle"],"b_radius":["Radius","Spoleben"],"b_ulna":["Ulna","Albueben"],"b_ossacarpi":["Ossa carpi","Håndrodsknogler"],"b_phalangeshnd":["Phalanges (hånd)","Fingerknogler"],"b_ossametacarpi":["Ossa metacarpi","Mellemhåndsknogler"],"b_femur":["Femur","Lårben"],"b_tibia":["Tibia","Skinneben"],"b_fibula":["Fibula","Lægben"],"b_talus":["Talus","Springben"],"b_patella":["Patella","Knæskal"],"b_calcaneus":["Calcaneus","Hælben"],"b_ossametatarsi":["Ossa metatarsi","Mellemfodsknogler"],"b_ossatarsi":["Ossa tarsi","Fodrodsknogler"],"b_cranium":["Cranium","Kraniet"],"b_oshyoideum":["Os hyoideum","Tungeben"],"b_sternum":["Sternum","Brystben"],"b_costae":["Costae","Ribben"],"b_cartilagocostalis":["Cartilago costalis","Ribbensbrusk"]};
@@ -41,7 +41,7 @@ async function ensureOld() {
   }
   return CACHE.bp3d = parts;
 }
-// Ny model: Open3DModel (AnatomyTOOL, CC BY-SA 4.0), bygget om til Øvebord.
+// Ny model: Open3DModel (AnatomyTOOL, CC BY-SA 4.0), bygget om til Origo.
 function ensureNew(name) {
   return CACHE[name] ||= (async () => {
     await lib();
