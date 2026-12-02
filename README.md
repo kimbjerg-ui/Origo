@@ -1,6 +1,10 @@
 # Origo
 
-Anatomi og fysiologi for fysioterapeutstuderende: lektioner, 3D-modeller, repetition og eksamenstræning.
+Anatomi og fysiologi for sundhedsstuderende: lektioner, 3D-modeller, repetition og eksamenstræning.
+
+- `index.html` er forsiden (installér og betatilmelding), `app.html` er selve appen.
+- Appen kan installeres (manifest.webmanifest, sw.js, ikoner/).
+- Betatilmelding kræver tabellen fra `supabase/beta.sql`.
 
 - Siden er statisk og kører på GitHub Pages.
 - Login er valgfrit (Supabase). Opsætning: `supabase/opsaetning.sql` og `config.js`.

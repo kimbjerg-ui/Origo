@@ -1,0 +1,34 @@
+// Origo · service worker. Gør appen installérbar og lader den åbne uden net.
+// Netværket først: man får altid den nyeste version, når der er forbindelse,
+// og den sidst hentede version, når der ikke er. Kun filer fra Origo selv gemmes,
+// aldrig login eller fremgang (Supabase) og aldrig andre sider.
+const CACHE = 'origo-v1';
+const SKAL = [
+  './', 'index.html', 'app.html', 'app.js', 'eksamen.js', 'viewer3d.js', 'config.js',
+  'data/skulder.js', 'data/albue.js', 'data/hofte.js', 'data/fod.js', 'data/ryg.js',
+  'data/kredslob.js', 'data/fysiologi.js', 'data/grundlag.js',
+  'manifest.webmanifest', 'ikoner/ikon.svg', 'ikoner/ikon-192.png'
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SKAL)).catch(() => {}));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  e.respondWith(
+    fetch(req).then(res => {
+      if (res.ok) { const kopi = res.clone(); caches.open(CACHE).then(c => c.put(req, kopi)); }
+      return res;
+    }).catch(() => caches.match(req, { ignoreSearch: true })
+      .then(hit => hit || (req.mode === 'navigate' ? caches.match('app.html') : Response.error())))
+  );
+});

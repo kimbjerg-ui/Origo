@@ -1,0 +1,17 @@
+{
+  "name": "Origo",
+  "short_name": "Origo",
+  "description": "Anatomi og fysiologi for sundhedsstuderende: lektioner, 3D-modeller, repetition og eksamenstræning.",
+  "lang": "da",
+  "id": "./app.html",
+  "start_url": "./app.html#hjem",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#13110E",
+  "theme_color": "#13110E",
+  "icons": [
+    { "src": "ikoner/ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "ikoner/ikon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "ikoner/ikon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
