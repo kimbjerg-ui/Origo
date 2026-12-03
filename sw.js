@@ -1,8 +1,9 @@
 // Origo · service worker. Gør appen installérbar og lader den åbne uden net.
 // Netværket først: man får altid den nyeste version, når der er forbindelse,
-// og den sidst hentede version, når der ikke er. Kun filer fra Origo selv gemmes,
+// og den sidst hentede version, når der ikke er. 'no-cache' får browseren til at
+// spørge serveren hver gang i stedet for at bruge sin egen 10-minutters cache. Kun filer fra Origo selv gemmes,
 // aldrig login eller fremgang (Supabase) og aldrig andre sider.
-const CACHE = 'origo-v7';
+const CACHE = 'origo-v8';
 const SKAL = [
   './', 'index.html', 'app.html', 'app.js', 'eksamen.js', 'viewer3d.js', 'config.js',
   'data/skulder.js', 'data/albue.js', 'data/hofte.js', 'data/fod.js', 'data/ryg.js',
@@ -25,7 +26,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(req).then(res => {
+    fetch(req, { cache: 'no-cache' }).then(res => {
       if (res.ok) { const kopi = res.clone(); caches.open(CACHE).then(c => c.put(req, kopi)); }
       return res;
     }).catch(() => caches.match(req, { ignoreSearch: true })
