@@ -412,6 +412,23 @@ button.chip{border:0;font:inherit;font-size:13px;color:inherit;cursor:pointer}
 .elock{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:end;justify-content:space-between}.elock>div{flex:1 1 380px}.elock h2{margin:4px 0 6px}
 .elockf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:0 1 380px}.elockf input{flex:1 1 180px}.elockm{flex-basis:100%;font-size:14px;color:var(--acc-ink);min-height:1.3em}
 .priv{max-width:680px;padding:20px 0 40px}.priv h1{font-size:clamp(30px,5vw,44px);line-height:1.1;margin:6px 0 14px}.priv h2{font-size:20px;margin:28px 0 6px}.priv p{color:var(--ink2)}
+/* egne kort */
+.mine{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start}
+.mcol{display:grid;gap:16px}
+.mform{display:grid;gap:12px}.mform h2{font-size:22px}
+.mform label{display:grid;gap:6px;font-size:14px;color:var(--ink2)}
+.mform input,.mform textarea,.mbulk textarea{font:15px/1.5 var(--sans);padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical;min-height:46px}
+.mform input:focus,.mform textarea:focus,.mbulk textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
+.mbulk summary{cursor:pointer;font-weight:600}.mbulk textarea{width:100%;margin-top:8px}
+.mrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:4px}.mmsg{font-size:14px;color:var(--acc-ink)}
+.mhead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}.mhead h2{font-size:24px}
+.mgrp{margin-bottom:18px}.mgrp h3{font-size:17px;margin-bottom:6px}
+.mgrp ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.mgrp li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.mgrp li div{display:grid;gap:2px}.mgrp li b{font-weight:500}.mgrp li .mut{font-size:14px}
+.mact{display:flex;gap:6px;flex:none}
+.selfg{display:flex;flex-wrap:wrap;gap:10px}.flipa{font-size:17px}
+@media (max-width:860px){.mine{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.accw{animation:none}}
 </style>
 </head>
