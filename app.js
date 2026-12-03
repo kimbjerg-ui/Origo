@@ -30,11 +30,12 @@ const lessonDone = kap => LES(kap).filter((_, i) => S.done[`${kap}-${i + 1}`]).l
 
 // ---------- fremgang ----------
 const KEY = 'oevebord2';
-const DEF = { done: {}, quiz: {}, xp: 0, days: [], cards: {}, stats: {}, eksamen: '', sidst: '', scope: 'alt', scope3d: 'skulder' };
+const DEF = { done: {}, quiz: {}, xp: 0, days: [], cards: {}, stats: {}, mine: [], eksamen: '', sidst: '', scope: 'alt', scope3d: 'skulder' };
 let S = { ...DEF };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
 if (!KAP[S.scope3d] || !KAP[S.scope3d].r3d) S.scope3d = KAPS.find(k => k.r3d).id;
-if (S.scope !== 'alt' && !KAP[S.scope]) S.scope = 'alt';
+if (!Array.isArray(S.mine)) S.mine = [];
+if (S.scope !== 'alt' && S.scope !== 'egne' && !KAP[S.scope]) S.scope = 'alt';
 // Fremgang: gemmes altid i browseren. Er man logget ind (valgfrit), gemmes den også på ens egen profil (Supabase, EU) og følger med på tværs af enheder.
 const CFG = window.OVB_CONFIG || {};
 const CLOUD = { sb: null, user: null, timer: 0, state: CFG.supabaseUrl ? 'ude' : 'local' };
@@ -134,7 +135,7 @@ $('#chips').addEventListener('click', e => { if (e.target.closest('.cloud')) kon
 function privatliv() {
   app.innerHTML = `<article class="prose priv"><div class="kick">Privatliv</div><h1>Sådan behandler Origo dine data</h1>
   <p class="lead">Kort sagt: du kan bruge alt uden profil. Opretter du en profil, gemmer vi kun det, der skal til for at din fremgang følger dig.</p>
-  <h2>Uden profil</h2><p>Din fremgang (færdige lektioner, quizsvar, repetitionskort, XP, eksamensdato og en evt. holdkode) gemmes kun i din egen browser. Intet sendes til os.</p>
+  <h2>Uden profil</h2><p>Din fremgang (færdige lektioner, quizsvar, repetitionskort, dine egne kort, XP, eksamensdato og en evt. holdkode) gemmes kun i din egen browser. Intet sendes til os.</p>
   <h2>Med profil</h2><p>Vi gemmer din e-mail, en krypteret version af din adgangskode og din fremgang. Data ligger hos Supabase på servere i EU. Vi bruger dem kun til at vise dig din egen fremgang: de sælges ikke, deles ikke og bruges ikke til reklame. Andre brugere kan ikke se dine data.</p>
   <h2>Cookies og sporing</h2><p>Origo bruger ingen reklame- eller statistikcookies. Når du er logget ind, gemmer browseren en login-nøgle, så du ikke skal logge ind hver gang.</p>
   <h2>Dine rettigheder</h2><p>Du kan til enhver tid slette din profil og al gemt fremgang: tryk på profilknappen øverst og vælg «Slet min profil». Spørgsmål kan sendes til Kim Bjerg, der står bag Origo.</p>
@@ -174,8 +175,10 @@ for (const k of KAPS) LES(k.id).forEach((l, n) => l.quiz.forEach((q, j) => CARDS
 const CARD = Object.fromEntries(CARDS.map(c => [c.id, c]));
 const INT = [0, 1, 2, 4, 8, 16];
 const inScope = (c, sc) => sc === 'alt' || c.kaps.includes(sc);
+// Egne kort: brugerens egne spørgsmål og svar. Gemmes i S.mine og følger med profilen. Øves som vendekort, man selv bedømmer.
+const myCards = () => (S.mine || []).map(m => ({ id: m.id, kaps: ['egne'], q: esc(m.q), a: m.a, x: m.x || '', emne: m.e || '', self: true }));
 function dueList(sc = S.scope) {
-  const t = dayStr(), pool = CARDS.filter(c => inScope(c, sc));
+  const t = dayStr(), pool = CARDS.concat(myCards()).filter(c => inScope(c, sc));
   const due = pool.filter(c => S.cards[c.id] && S.cards[c.id].due <= t);
   const fresh = pool.filter(c => !S.cards[c.id]);
   return shuf(due).concat(shuf(fresh).slice(0, 8)).slice(0, 15);
@@ -389,21 +392,22 @@ function quiz(kap, i) {
 // ---------- øv ----------
 let pmode = 'kort';
 function practice() {
-  const scopes = pmode === 'kort' ? [['alt', 'Alle kapitler'], ...KAPS.map(k => [k.id, k.titel])] : KAPS.filter(k => k.r3d).map(k => [k.id, k.titel]);
+  const scopes = pmode === 'kort' ? [['alt', 'Alle kapitler'], ...(S.mine.length ? [['egne', 'Egne kort']] : []), ...KAPS.map(k => [k.id, k.titel])] : pmode === '3d' ? KAPS.filter(k => k.r3d).map(k => [k.id, k.titel]) : [];
   const cur = pmode === 'kort' ? S.scope : S.scope3d;
   app.innerHTML = `<div class="prac"><div class="kick">Øv</div><h1>Øv dig</h1>
     <p class="lead">Repetitionen husker, hvad du kan, og spørger oftere om det, du glemmer. 3D-runden tester, om du kan genkende musklerne på modellen.</p>
-    <div class="modes" role="group" aria-label="Vælg øvelse"><button class="mode" data-m="kort" aria-pressed="${pmode === 'kort'}">Dagens repetition</button><button class="mode" data-m="3d" aria-pressed="${pmode === '3d'}">Find i 3D</button></div>
-    <div class="v3bar" role="group" aria-label="Vælg kapitel" style="padding:0;border:0;margin:-8px 0 20px">${scopes.map(([id, t]) => `<button class="pill" data-s="${id}" aria-pressed="${id === cur}">${esc(t)}</button>`).join('')}</div>
+    <div class="modes" role="group" aria-label="Vælg øvelse"><button class="mode" data-m="kort" aria-pressed="${pmode === 'kort'}">Dagens repetition</button><button class="mode" data-m="3d" aria-pressed="${pmode === '3d'}">Find i 3D</button><button class="mode" data-m="egne" aria-pressed="${pmode === 'egne'}">Egne kort</button></div>
+    <div class="v3bar" role="group" aria-label="Vælg kapitel" style="padding:0;border:0;margin:-8px 0 20px"${scopes.length ? '' : ' hidden'}>${scopes.map(([id, t]) => `<button class="pill" data-s="${id}" aria-pressed="${id === cur}">${esc(t)}</button>`).join('')}</div>
     <div id="pBody"></div></div>`;
   $('.modes').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { pmode = b.dataset.m; practice(); } };
   app.querySelector('[aria-label="Vælg kapitel"]').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; if (pmode === 'kort') S.scope = b.dataset.s; else S.scope3d = b.dataset.s; save(); practice(); };
-  pmode === 'kort' ? cardRound() : find3d(S.scope3d);
+  pmode === 'kort' ? cardRound() : pmode === 'egne' ? mine() : find3d(S.scope3d);
 }
 function cardRound() {
   const body = $('#pBody'), list = dueList(); const st = { i: 0, ok: 0, picked: null, opts: null };
   if (!list.length) { body.innerHTML = `<div class="card"><h2 style="font-size:22px">Ingen kort i dag</h2><p class="mut">Du er helt ajour her. Kom tilbage i morgen, vælg et andet kapitel, eller prøv Find i 3D.</p></div>`; return; }
   function draw() {
+    if (st.i < list.length && list[st.i].self) return drawSelf(list[st.i]);
     if (st.i >= list.length) {
       body.innerHTML = `<div class="card quiz"><h2>Runden er færdig</h2><p style="margin:0;color:var(--ink2)">${st.ok} af ${list.length} rigtige. Kortene, du svarede forkert på, kommer igen snart.</p><div class="done"><a class="btn acc" href="#hjem">Til forsiden</a><button class="btn ghost" id="again">Ny runde</button></div></div>`;
       $('#again').onclick = cardRound; return;
@@ -420,7 +424,85 @@ function cardRound() {
     };
     $('#nx') && ($('#nx').onclick = () => { st.i++; st.picked = null; st.opts = null; draw(); });
   }
+  // Egne kort er vendekort: vis spørgsmålet, vend det, og bedøm selv, om du kunne svaret.
+  function drawSelf(c) {
+    body.innerHTML = `<div class="card quiz"><div class="qhead"><span class="eyebrow">${S.cards[c.id] ? 'Repetition' : 'Nyt kort'} · eget kort${c.emne ? ' · ' + esc(c.emne) : ''}</span><span class="mut small">${st.i + 1} af ${list.length} · ${st.ok} rigtige</span></div>
+      <div class="bar"><i style="width:${st.i / list.length * 100}%"></i></div>
+      <p class="qq" style="font-size:22px;font-family:var(--serif)">${c.q}</p>
+      ${st.shown ? `<div class="expl flipa"><b>Svar:</b> ${esc(c.a)}${c.x ? `<br><span class="mut">${esc(c.x)}</span>` : ''}</div>
+      <div class="selfg"><button class="btn acc" data-g="1">Det kunne jeg</button><button class="btn ghost" data-g="0">Det kunne jeg ikke</button></div>`
+      : `<div><button class="btn acc" id="vis">Vis svar</button></div>`}</div>`;
+    $('#vis') && ($('#vis').onclick = () => { st.shown = true; drawSelf(c); body.querySelector('[data-g="1"]').focus(); });
+    body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
+      const ok = b.dataset.g === '1'; if (ok) st.ok++; grade(c.id, ok); touch(ok ? 10 : 0); st.i++; st.shown = false; draw(); body.querySelector('button')?.focus();
+    });
+  }
   draw();
+}
+
+// ---------- egne kort ----------
+const MAX_MINE = 2000;
+let mEdit = null, mEmne = '';
+const newId = () => 'e:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function mine() {
+  const body = $('#pBody'), L = S.mine, cur = mEdit && L.find(m => m.id === mEdit);
+  const emner = [...new Set(L.map(m => m.e).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'da'));
+  const grupper = [...emner, ''].map(e => [e, L.filter(m => (m.e || '') === e)]).filter(([, l]) => l.length);
+  body.innerHTML = `<div class="mine">
+    <div class="mcol">
+      <form class="card mform" id="mF"><h2>${cur ? 'Ret kortet' : 'Nyt kort'}</h2>
+        <label><span>Emne <span class="mut">(valgfrit)</span></span><input name="e" list="mEmner" maxlength="60" placeholder="fx Farmakologi" value="${esc(cur ? cur.e || '' : mEmne)}"></label>
+        <datalist id="mEmner">${emner.map(e => `<option value="${esc(e)}">`).join('')}</datalist>
+        <label>Spørgsmål <textarea name="q" maxlength="500" rows="2">${esc(cur ? cur.q : '')}</textarea></label>
+        <label>Svar <textarea name="a" maxlength="500" rows="2">${esc(cur ? cur.a : '')}</textarea></label>
+        <label><span>Forklaring <span class="mut">(valgfri, vises efter svaret)</span></span><textarea name="x" maxlength="500" rows="2">${esc(cur ? cur.x || '' : '')}</textarea></label>
+        <div class="mrow"><button class="btn acc">${cur ? 'Gem ændringer' : 'Gem kort'}</button>${cur ? '<button class="btn ghost" type="button" id="mCancel">Fortryd</button>' : ''}<span class="mmsg" id="mMsg" role="status"></span></div>
+      </form>
+      <details class="card mbulk"><summary>Indsæt mange kort på én gang</summary>
+        <p class="mut small">Ét kort pr. linje: spørgsmål, semikolon, svar. Fx <i>Normal hvilepuls?; 60–100 slag/min</i>. Lister kopieret fra Excel eller Quizlet (med tabulator) virker også. Kortene får emnet fra feltet ovenfor.</p>
+        <textarea id="mBulk" rows="6" aria-label="Kort, ét pr. linje"></textarea>
+        <div class="mrow"><button class="btn" type="button" id="mBulkGo">Tilføj kortene</button><span class="mmsg" id="mBulkMsg" role="status"></span></div>
+      </details>
+    </div>
+    <div class="mlist">
+      <div class="mhead"><h2>Dine kort <span class="mut">${L.length}</span></h2>${L.length ? '<button class="btn acc" type="button" id="mOev">Øv dine kort</button>' : ''}</div>
+      ${L.length ? grupper.map(([e, l]) => `<section class="mgrp"><h3>${e ? esc(e) : 'Uden emne'} <span class="mut">${l.length}</span></h3>
+        <ul>${l.map(m => `<li><div><b>${esc(m.q)}</b><span class="mut">${esc(m.a)}</span></div><span class="mact"><button class="pill" data-ed="${m.id}">Ret</button><button class="pill" data-del="${m.id}">Slet</button></span></li>`).join('')}</ul></section>`).join('')
+      : '<p class="mut">Du har ingen egne kort endnu. Skriv dit første kort, eller indsæt en hel liste på én gang. Dine kort kommer med i Dagens repetition, og Origo spørger oftere om dem, du glemmer.</p>'}
+    </div></div>`;
+  const F = $('#mF'), msg = (id, t) => { $(id).textContent = t; };
+  F.onsubmit = e => {
+    e.preventDefault();
+    const d = new FormData(F), q = String(d.get('q')).trim(), a = String(d.get('a')).trim(), x = String(d.get('x')).trim(), em = String(d.get('e')).trim();
+    if (!q || !a) return msg('#mMsg', 'Skriv både et spørgsmål og et svar.');
+    mEmne = em;
+    if (cur) { Object.assign(cur, { q, a, x, e: em }); mEdit = null; save(); mine(); msg('#mMsg', 'Kortet er rettet.'); return; }
+    if (L.length >= MAX_MINE) return msg('#mMsg', `Du kan højst have ${MAX_MINE} egne kort.`);
+    L.push({ id: newId(), q, a, x, e: em }); save(); mine(); msg('#mMsg', 'Gemt. Skriv det næste.'); $('#mF textarea[name=q]').focus();
+  };
+  $('#mCancel') && ($('#mCancel').onclick = () => { mEdit = null; mine(); });
+  $('#mBulkGo').onclick = () => {
+    const em = String(new FormData(F).get('e')).trim(); let n = 0, skip = 0;
+    for (const line of $('#mBulk').value.split(/\r?\n/)) {
+      if (!line.trim()) continue;
+      const i = line.includes('\t') ? line.indexOf('\t') : line.indexOf(';');
+      const q = i > 0 ? line.slice(0, i).trim() : '', a = i > 0 ? line.slice(i + 1).trim() : '';
+      if (!q || !a || L.length >= MAX_MINE) { skip++; continue; }
+      L.push({ id: newId(), q: q.slice(0, 500), a: a.slice(0, 500), x: '', e: em }); n++;
+    }
+    if (!n) return msg('#mBulkMsg', 'Ingen kort fundet. Husk semikolon mellem spørgsmål og svar.');
+    mEmne = em; save(); mine(); msg('#mMsg', `${n} kort tilføjet${skip ? `, ${skip} ${skip === 1 ? 'linje' : 'linjer'} sprunget over` : ''}.`);
+  };
+  $('#mOev') && ($('#mOev').onclick = () => { S.scope = 'egne'; pmode = 'kort'; save(); practice(); });
+  body.querySelector('.mlist').onclick = e => {
+    const ed = e.target.closest('[data-ed]'), del = e.target.closest('[data-del]');
+    if (ed) { mEdit = ed.dataset.ed; mine(); $('#mF textarea[name=q]').focus(); }
+    if (del && confirm('Slet kortet?')) {
+      const id = del.dataset.del; S.mine = S.mine.filter(m => m.id !== id); delete S.cards[id]; delete S.stats[id];
+      if (!S.mine.length && S.scope === 'egne') S.scope = 'alt';
+      save(); mine();
+    }
+  };
 }
 async function find3d(kap) {
   const K = KAP[kap], body = $('#pBody');
