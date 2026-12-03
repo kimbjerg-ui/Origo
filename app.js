@@ -152,7 +152,7 @@ function streak() {
 function chips() {
   const s = streak();
   const cl = { ok: ['Gemt på din profil', 'Din fremgang følger dig på alle enheder. Tryk for at se profilen.'], henter: ['Henter fremgang …', ''], fejl: ['Gemt i browseren', 'Kunne ikke nå din profil lige nu. Fremgangen er gemt i browseren.'], ude: ['Log ind', 'Valgfrit: log ind for at gemme din fremgang på tværs af enheder.'], local: ['Gemt i browseren', 'Din fremgang gemmes i denne browser.'] }[CLOUD.state];
-  $('#chips').innerHTML = `<button type="button" class="chip cloud ${CLOUD.state}" title="${cl[1]}"><i></i>${cl[0]}</button><span class="chip">${s} ${s === 1 ? 'dag' : 'dage'} i træk</span><span class="chip acc">${S.xp} XP</span>`;
+  $('#chips').innerHTML = `<button type="button" class="chip cloud ${CLOUD.state}" title="${cl[1]}"><i></i>${cl[0]}</button><span class="chip">${s} ${s === 1 ? 'dag' : 'dage'} i træk</span><span class="chip acc">${S.xp} XP</span><button type="button" class="chip fbk">Giv feedback</button>`;
 }
 
 // ---------- kort til repetition ----------
@@ -264,6 +264,68 @@ function chapter(kap) {
   <div class="mgrid">${L.map((l, i) => `<a class="card" href="#${kap}-${i + 1}" style="text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:8px;padding:0;overflow:hidden">
     <span style="display:grid;place-items:center;height:170px;background:var(--paper)"><img src="${src(l.plancher[0])}" alt="" style="max-height:150px;max-width:90%;object-fit:contain"></span>
     <span style="padding:4px 18px 18px;display:flex;flex-direction:column;gap:6px"><span class="kick">Lektion ${l.nr} · ca. ${l.min} min${S.done[`${kap}-${i + 1}`] ? ' · <b style="color:var(--acc-ink)">✓ gennemført</b>' : ''}</span><b style="font:600 22px var(--serif)">${esc(l.titel)}</b><span class="mut small">${esc(l.intro)}</span></span></a>`).join('')}</div>`;
+}
+
+// ---------- dialog, feedback og velkomst ----------
+function dialog(html, cls = '') {
+  const old = $('#acc'); if (old) old.remove();
+  const d = document.createElement('div'); d.id = 'acc'; d.className = 'accw'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+  d.innerHTML = `<div class="accb ${cls}">${html}</div>`;
+  const prev = document.activeElement;
+  const close = () => { d.remove(); document.removeEventListener('keydown', k); prev?.focus?.(); };
+  const k = e => { if (e.key === 'Escape') close(); };
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) close(); });
+  document.addEventListener('keydown', k); document.body.append(d);
+  (d.querySelector('[autofocus]') || d.querySelector('button, textarea, input'))?.focus();
+  return { d, close };
+}
+const enhed = () => {
+  const u = navigator.userAgent, os = /iPhone/.test(u) ? 'iPhone' : /iPad|Macintosh.*Mobile/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : /Linux/.test(u) ? 'Linux' : 'Andet';
+  const br = /Edg\//.test(u) ? 'Edge' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Andet';
+  const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone ? ', installeret' : '';
+  return `${os}, ${br}${app}, ${innerWidth}×${innerHeight}`;
+};
+function feedback() {
+  const side = location.hash.slice(1) || 'hjem';
+  const { d, close } = dialog(`<form class="fbf" novalidate><div class="eyebrow">Beta</div><h2>Hvad skal Origo vide?</h2>
+    <p class="mut">Fejl, idéer og ros hjælper alle sammen. Siden, du står på, sendes med, så det er let at finde.</p>
+    <fieldset class="fbt"><legend>Hvad drejer det sig om?</legend>
+      ${['Fejl', 'Idé', 'Ros', 'Andet'].map((t, i) => `<label><input type="radio" name="type" value="${t}"${i ? '' : ' checked'}><span>${t}</span></label>`).join('')}</fieldset>
+    <label>Din besked<textarea name="tekst" maxlength="2000" autofocus placeholder="Fx: 3D-modellen hakker på min telefon, når jeg skræller lag."></textarea></label>
+    <label>E-mail <span class="mut" style="font-weight:400">(valgfri, hvis jeg må svare dig)</span><input type="email" name="email" maxlength="160" autocomplete="email" value="${esc(CLOUD.user?.email || '')}"></label>
+    <div class="accr"><button class="btn acc" type="submit">Send</button><button class="btn" type="button" data-x>Annullér</button></div>
+    <p class="accm" role="status"></p></form>`);
+  const f = d.querySelector('form'), m = d.querySelector('.accm'), vis = (t, c) => { m.textContent = t; m.className = 'accm ' + (c || ''); };
+  f.oninput = () => { if (m.classList.contains('fejl')) vis(''); };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const x = new FormData(f), tekst = String(x.get('tekst')).trim(), email = String(x.get('email')).trim() || null;
+    if (!tekst) return vis('Skriv lidt om, hvad du har oplevet.', 'fejl');
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return vis('Tjek din e-mail, eller lad feltet stå tomt.', 'fejl');
+    const cfg = window.OVB_CONFIG || {}, b = f.querySelector('[type=submit]'); b.disabled = true; vis('Sender …');
+    try {
+      const r = await fetch(cfg.supabaseUrl + '/rest/v1/beta_besked', { method: 'POST',
+        headers: { apikey: cfg.supabaseKey, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({ type: x.get('type'), tekst, side, enhed: enhed(), email }) });
+      if (!r.ok) throw new Error(r.status);
+      vis('Tak! Din besked er sendt.', 'ok'); f.querySelector('textarea').value = ''; setTimeout(close, 1600);
+    } catch (err) { vis('Beskeden kunne ikke sendes lige nu. Prøv igen om lidt.', 'fejl'); b.disabled = false; }
+  };
+}
+function velkomst(tving) {
+  let set = false; try { set = localStorage.getItem('origo-velkommen') === '1'; } catch (e) { }
+  if (set && !tving) return;
+  const { d, close } = dialog(`<div class="eyebrow">Velkommen til betaen</div><h2>Origo er dit øvebord til anatomi og fysiologi</h2>
+    <ul>
+      <li><i>1</i><div><b>Lær</b><span>Ni kapitler med lektioner, plancher, figurer og 3D-modeller. I 3D kan du skrælle musklerne af lag for lag.</span></div></li>
+      <li><i>2</i><div><b>Øv</b><span>Dagens repetition giver dig de kort, du er tættest på at glemme. Find i 3D træner, hvor musklerne sidder.</span></div></li>
+      <li><i>3</i><div><b>Egne kort</b><span>Under Øv kan du skrive dine egne kort til alle fag, også mange på én gang.</span></div></li>
+      <li><i>4</i><div><b>Giv feedback</b><span>Knappen øverst på siden. Brug den, hver gang noget driller eller du savner noget.</span></div></li>
+    </ul>
+    <p class="mut">Alt virker uden profil. Opret en profil, hvis din fremgang skal følge med på telefon og computer.</p>
+    <div class="accr"><button class="btn acc" data-x autofocus>Kom i gang</button>${CFG.supabaseUrl && !CLOUD.user ? '<button class="btn" data-op>Opret profil</button>' : ''}</div>`, 'velk');
+  try { localStorage.setItem('origo-velkommen', '1'); } catch (e) { }
+  d.querySelector('[data-op]')?.addEventListener('click', () => { close(); konto('op'); });
 }
 
 // ---------- skræl lag i 3D ----------
@@ -599,6 +661,7 @@ function lookup() {
 
 // ---------- router ----------
 function route() {
+  lb.hidden = true; $('#acc')?.remove();
   const h = location.hash.slice(1) || 'hjem';
   const les = parseLesson(h), kap = KAP[h];
   const sec = les || kap ? 'laer' : h.startsWith('eks') ? 'eksamen' : h;
@@ -614,5 +677,6 @@ function route() {
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
-chips(); route();
+$('#chips').addEventListener('click', e => { if (e.target.closest('.fbk')) feedback(); });
+chips(); route(); velkomst();
 }
