@@ -30,11 +30,12 @@ const lessonDone = kap => LES(kap).filter((_, i) => S.done[`${kap}-${i + 1}`]).l
 
 // ---------- fremgang ----------
 const KEY = 'oevebord2';
-const DEF = { done: {}, quiz: {}, xp: 0, days: [], cards: {}, stats: {}, mine: [], eksamen: '', sidst: '', scope: 'alt', scope3d: 'skulder' };
+const DEF = { done: {}, quiz: {}, xp: 0, days: [], cards: {}, stats: {}, mine: [], noter: [], eksamen: '', sidst: '', scope: 'alt', scope3d: 'skulder' };
 let S = { ...DEF };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
 if (!KAP[S.scope3d] || !KAP[S.scope3d].r3d) S.scope3d = KAPS.find(k => k.r3d).id;
 if (!Array.isArray(S.mine)) S.mine = [];
+if (!Array.isArray(S.noter)) S.noter = [];
 if (S.scope !== 'alt' && S.scope !== 'egne' && !KAP[S.scope]) S.scope = 'alt';
 // Fremgang: gemmes altid i browseren. Er man logget ind (valgfrit), gemmes den også på ens egen profil (Supabase, EU) og følger med på tværs af enheder.
 const CFG = window.OVB_CONFIG || {};
@@ -361,6 +362,7 @@ function lesson(kap, i) {
     ${l.strukturer.length ? `<section><h2 style="margin-bottom:14px">Musklerne</h2><div class="mgrid">${l.strukturer.map(k => mcard(k, true)).join('')}</div></section>` : ''}
     ${l.nerver ? `<section><h2 style="margin-bottom:14px">Nerverne</h2><div class="mgrid">${l.nerver.map(ncard).join('')}</div></section>` : ''}
     <section class="klin"><h2>I klinikken</h2>${l.klinik}</section>
+    ${noteBox(id)}
     <section class="card quiz" id="quiz" aria-live="polite"></section>
     <nav style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">${i > 0 ? `<a class="btn ghost" href="#${kap}-${i}">← ${esc(L[i - 1].titel)}</a>` : '<span></span>'}${i < L.length - 1 ? `<a class="btn ghost" href="#${kap}-${i + 2}">${esc(L[i + 1].titel)} →</a>` : ''}</nav>
   </article></div>`;
@@ -419,6 +421,7 @@ function lesson(kap, i) {
   $('.ftabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b && b.dataset.t !== fig.tab) tab(b.dataset.t); };
   app.querySelectorAll('[data-show3d]').forEach(b => b.onclick = () => { $('.fig').scrollIntoView({ behavior: 'smooth', block: 'start' }); if (fig.tab === '3d' && fig.v) { fig.v.select(b.dataset.show3d, true); pickInfo(b.dataset.show3d, true); } else tab('3d', b.dataset.show3d); });
   l.anim ? anim() : plates();
+  noteWire(id, l.titel);
   quiz(kap, i);
 }
 
@@ -659,9 +662,168 @@ function lookup() {
   det(lsel || 'plancher');
 }
 
+// ---------- noter ----------
+// Egne noter: frie noter og én note pr. lektion. Gemmes i S.noter ({ id, k: lektion eller '', t, x, u }) og følger med profilen.
+const MAX_NOTER = 1000, MAX_NOTE = 8000;
+let nEdit = null, flushNote = null;
+const nId = () => 'n:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const lesNote = id => S.noter.find(n => n.k === id);
+const lesTitel = id => { const p = parseLesson(id); return p ? `${KAP[p[0]].titel} · ${LES(p[0])[p[1]].nr}. ${LES(p[0])[p[1]].titel}` : ''; };
+const noteTitel = n => n.t || (n.k ? lesTitel(n.k) : '') || n.x.trim().split(/\n/)[0].slice(0, 80) || 'Note uden titel';
+const naar = u => { const d = new Date(u), t = dayStr(); const s = dayStr(d); return s === t ? 'i dag' : s === addDays(t, -1) ? 'i går' : d.toLocaleDateString('da-DK', { day: 'numeric', month: 'short' }); };
+function setLesNote(id, x) {
+  const n = lesNote(id);
+  if (!x.trim()) { if (n) S.noter = S.noter.filter(m => m !== n); }
+  else if (n) { n.x = x; n.u = Date.now(); }
+  else if (S.noter.length < MAX_NOTER) S.noter.push({ id: nId(), k: id, t: '', x, u: Date.now() });
+  save();
+}
+function noteBox(id) {
+  const n = lesNote(id);
+  return `<section class="card lnote" aria-labelledby="lnH"><div class="qhead"><h2 id="lnH">Dine noter</h2><span class="mut small" id="lnS" role="status">${n ? 'Gemt ' + naar(n.u) : 'Gemmes automatisk'}</span></div>
+    <textarea id="lnT" rows="4" maxlength="${MAX_NOTE}" aria-labelledby="lnH" placeholder="Skriv eller indsæt dine egne noter til lektionen: huskeregler, det underviseren sagde, eller tekst fra dine egne slides.">${esc(n ? n.x : '')}</textarea>
+    <span class="mut small">Dine noter kan søges i og samles under <a href="#noter">Noter</a>.</span></section>`;
+}
+function noteWire(id) {
+  const ta = $('#lnT'), st = $('#lnS'); let tm = 0, dirty = false;
+  const flush = () => { clearTimeout(tm); if (!dirty) return; dirty = false; setLesNote(id, ta.value); if (st.isConnected) st.textContent = 'Gemt'; };
+  ta.oninput = () => { dirty = true; st.textContent = 'Gemmer …'; clearTimeout(tm); tm = setTimeout(flush, 700); };
+  ta.onblur = flush; flushNote = flush;
+}
+function notes() {
+  flushNote = null;
+  const L = [...S.noter].sort((a, b) => b.u - a.u), cur = nEdit && S.noter.find(n => n.id === nEdit);
+  const opts = KAPS.map(k => `<optgroup label="${esc(k.titel)}">${LES(k.id).map((l, i) => { const v = `${k.id}-${i + 1}`; return `<option value="${v}"${cur && cur.k === v ? ' selected' : ''}>${l.nr}. ${esc(l.titel)}</option>`; }).join('')}</optgroup>`).join('');
+  app.innerHTML = `<div class="kick">Dit eget materiale</div><h1 style="margin-bottom:8px">Noter</h1><p class="lead" style="margin-bottom:26px">Skriv dine egne noter, eller indsæt tekst fra dine egne slides, bøger og forelæsninger. Noter, du skriver i en lektion, samles også her. Alt kan findes med søgningen øverst.</p>
+  <div class="mine"><div class="mcol">
+    <form class="card mform" id="nF"><h2>${cur ? 'Ret noten' : 'Ny note'}</h2>
+      <label><span>Titel <span class="mut">(valgfri)</span></span><input name="t" maxlength="120" placeholder="fx Rotatormanchetten med egne ord" value="${esc(cur ? cur.t : '')}"></label>
+      <label><span>Hører til <span class="mut">(valgfrit)</span></span><select name="k"><option value="">Ingen bestemt lektion</option>${opts}</select></label>
+      <label>Note <textarea name="x" rows="9" maxlength="${MAX_NOTE}" placeholder="Skriv her, eller indsæt tekst med Ctrl+V / ⌘V.">${esc(cur ? cur.x : '')}</textarea></label>
+      <div class="mrow"><button class="btn acc">${cur ? 'Gem ændringer' : 'Gem note'}</button>${cur ? '<button class="btn ghost" type="button" id="nCancel">Fortryd</button>' : ''}<span class="mmsg" id="nMsg" role="status"></span></div>
+    </form></div>
+    <div class="mlist"><div class="mhead"><h2>Dine noter <span class="mut">${L.length}</span></h2></div>
+      ${L.length ? `<ul class="nlist">${L.map(n => `<li><div><b>${esc(noteTitel(n))}</b><span class="nprev">${esc(n.x.slice(0, 220))}${n.x.length > 220 ? ' …' : ''}</span><span class="mut small">${n.k ? `<a href="#${n.k}">Åbn lektionen</a> · ` : ''}${naar(n.u)}</span></div><span class="mact"><button class="pill" data-ed="${n.id}">Ret</button><button class="pill" data-del="${n.id}">Slet</button></span></li>`).join('')}</ul>`
+      : '<p class="mut">Du har ingen noter endnu. Skriv den første her, eller skriv direkte under en lektion. Noterne gemmes i browseren og på din profil, hvis du er logget ind.</p>'}
+    </div></div>`;
+  const F = $('#nF');
+  F.onsubmit = e => {
+    e.preventDefault();
+    const d = new FormData(F), t = String(d.get('t')).trim(), k = String(d.get('k')), x = String(d.get('x')).replace(/\s+$/, '');
+    if (!x.trim()) { $('#nMsg').textContent = 'Skriv noget i noten først.'; return; }
+    const other = k && S.noter.find(n => n.k === k && n !== cur);
+    if (other) { other.x = other.x.replace(/\s+$/, '') + '\n\n' + (t ? t + '\n' : '') + x; other.u = Date.now(); if (cur) S.noter = S.noter.filter(n => n !== cur); }
+    else if (cur) Object.assign(cur, { t, k, x, u: Date.now() });
+    else { if (S.noter.length >= MAX_NOTER) { $('#nMsg').textContent = `Du kan højst have ${MAX_NOTER} noter.`; return; } S.noter.push({ id: nId(), k, t, x, u: Date.now() }); }
+    nEdit = null; save(); notes();
+    $('#nMsg').textContent = other ? 'Føjet til din note i lektionen.' : cur ? 'Noten er rettet.' : 'Gemt.';
+  };
+  $('#nCancel') && ($('#nCancel').onclick = () => { nEdit = null; notes(); });
+  app.querySelector('.mlist').onclick = e => {
+    const ed = e.target.closest('[data-ed]'), del = e.target.closest('[data-del]');
+    if (ed) { nEdit = ed.dataset.ed; notes(); F.scrollIntoView?.({ block: 'start' }); $('#nF textarea').focus(); }
+    if (del && confirm('Slet noten?')) { S.noter = S.noter.filter(n => n.id !== del.dataset.del); save(); notes(); }
+  };
+  if (cur) $('#nF textarea').focus();
+}
+
+// ---------- søg ----------
+// Én søgning på tværs af lektioner, muskler, nerver, knogler, figurer, eksamen og brugerens egne noter og kort.
+const plain = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const lc = s => s.toLocaleLowerCase('da');
+let SIDX = null;
+function fastIdx() {
+  if (SIDX) return SIDX;
+  const a = [];
+  for (const k of KAPS) LES(k.id).forEach((l, i) => a.push({ g: 'Lektioner', t: l.titel, sub: `Kapitel ${k.nr} · ${k.titel}`, b: plain([l.intro, ...l.afsnit.map(x => x.h + '. ' + x.p), l.klinik].join(' ')), go: `#${k.id}-${i + 1}` }));
+  for (const [k, m] of Object.entries(OB.MUSKLER)) if (kapsOf(k).length) a.push({ g: 'Muskler', t: m.n, sub: m.g, b: `Udspring: ${m.o}. Hæfte: ${m.i}. Innervation: ${m.inn} (${m.rod}). Funktion: ${m.f}.`, look: k });
+  for (const [k, n] of Object.entries(OB.NERVER)) a.push({ g: 'Nerver', t: n.n, sub: n.rod, b: `${n.fra}. Forsyner ${n.til}. ${n.note || ''}`, look: 'n:' + k });
+  for (const [k, b] of Object.entries(OB.KNOGLER)) a.push({ g: 'Knogler', t: b.n, sub: b.da, b: b.punkter.join(', '), look: k });
+  for (const [id, p] of Object.entries(OB.PLANCHER)) a.push({ g: 'Figurer', t: p.t, sub: p.os ? 'OpenStax' : p.src ? 'Diagram' : "Gray's Anatomy", b: p.d || '', plate: id });
+  return SIDX = a;
+}
+let EIDX = null;
+function eksIdx() {
+  const E = OB.EKS; if (!E) return [];
+  return EIDX ||= [
+    ...(E.REG || []).map(r => ({ g: 'Eksamen', t: r.n, sub: 'Eksamen · region ' + [].concat(r.nr).join(' og '), b: plain(`${r.kort}. ${r.ov || ''}`), go: '#eks/' + r.id })),
+    ...(E.GQ || []).map(q => ({ g: 'Eksamen', t: q.t, sub: 'Eksamen · generelt spørgsmål ' + q.nr, b: plain(q.q), go: '#eks/' + q.id }))
+  ];
+}
+function egneIdx() {
+  return [
+    ...S.noter.map(n => ({ g: 'Dine noter', t: noteTitel(n), sub: n.k ? lesTitel(n.k) : 'Note', b: n.x, note: n.id })),
+    ...S.mine.map(m => ({ g: 'Dine kort', t: m.q, sub: m.e || 'Eget kort', b: `${m.a} ${m.x || ''}`, card: m.id }))
+  ];
+}
+const GRP = ['Dine noter', 'Dine kort', 'Lektioner', 'Muskler', 'Nerver', 'Knogler', 'Figurer', 'Eksamen'];
+// Danske hverdagsord, der også skal finde de latinske og omvendt.
+const SYN = [['rotatormanchet', 'rotatorcuff', 'rotator cuff'], ['skulderblad', 'scapula'], ['kraveben', 'clavicula'], ['overarm', 'humerus', 'brachium'], ['underarm', 'antebrachium'], ['albue', 'cubit'], ['håndled', 'carpus', 'radiocarpal'], ['lårben', 'femur'], ['skinneben', 'tibia'], ['lægben', 'fibula'], ['knæskal', 'patella'], ['hælben', 'calcaneus'], ['bækken', 'pelvis', 'coxae'], ['hofte', 'coxa'], ['ribben', 'costa'], ['brystben', 'sternum'], ['hvirvel', 'vertebra'], ['nakke', 'cervikal', 'cervical'], ['lænd', 'lumbal'], ['korsbånd', 'cruciat'], ['menisk', 'menisc'], ['lyske', 'inguinal'], ['diskus', 'discus'], ['ledbånd', 'ligament'], ['sene', 'tendo'], ['hjerte', 'cardi', 'kardi'], ['blodtryk', 'tryk'], ['lunge', 'pulmo']];
+const synOf = w => { const g = SYN.find(x => x.some(y => w.startsWith(y) || (w.length >= 4 && y.startsWith(w)))); return g ? [w, ...g] : [w]; };
+function findAll(q) {
+  const ws = lc(q).split(/\s+/).filter(Boolean); if (!ws.length) return [];
+  const alt = ws.map(synOf);
+  const out = [];
+  for (const it of [...egneIdx(), ...fastIdx(), ...eksIdx()]) {
+    const T = lc(it.t), H = lc(`${it.t} ${it.sub || ''} ${it.b}`);
+    if (!alt.every(a => a.some(w => H.includes(w)))) continue;
+    let sc = 0; for (const w of alt.flat()) sc += T.startsWith(w) ? 4 : new RegExp('(^|[^\\p{L}])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'u').test(T) ? 3 : T.includes(w) ? 2 : 0;
+    out.push({ ...it, sc });
+  }
+  return out.sort((a, b) => b.sc - a.sc);
+}
+function mark(txt, ws) {
+  let h = esc(txt); if (!ws.length) return h;
+  const re = new RegExp('(' + ws.map(w => esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'giu');
+  return h.replace(re, '<mark>$1</mark>');
+}
+function snippet(b, ws) {
+  const L = lc(b), i = Math.min(...ws.map(w => L.indexOf(w)).filter(x => x >= 0));
+  if (!isFinite(i)) return b.slice(0, 120) + (b.length > 120 ? ' …' : '');
+  const s = Math.max(0, i - 50); let e = Math.min(b.length, i + 110);
+  return (s ? '… ' : '') + b.slice(s, e).trim() + (e < b.length ? ' …' : '');
+}
+function sog() {
+  if (!OB.EKS && !sog.loading) { sog.loading = true; const sc = document.createElement('script'); sc.src = 'data/eksamen.js'; sc.onload = () => { EIDX = null; $('#sQ')?.dispatchEvent(new Event('input')); }; document.head.append(sc); }
+  const { d, close } = dialog(`<div class="sogh"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sQ" type="search" autocomplete="off" spellcheck="false" placeholder="Søg i alt, fx rotatormanchet eller n. ulnaris" aria-label="Søg i Origo" aria-controls="sRes" autofocus><button class="pill" type="button" data-x>Luk</button></div>
+    <div id="sRes" class="sres" role="region" aria-live="polite"></div>`, 'sog');
+  const inp = $('#sQ'), res = $('#sRes'); let hits = [];
+  const tom = () => `<div class="stom"><p>Søg i lektioner, muskler, nerver, knogler, figurer og eksamen, og i dine egne noter og kort.</p>
+    <div class="stip">${['skulderblad', 'plexus brachialis', 'rotatormanchet', 'diskusprolaps', 'C5'].map(w => `<button class="pill" type="button" data-w="${w}">${w}</button>`).join('')}</div>
+    <p class="mut small">Tip: tryk <kbd>/</kbd> eller <kbd>Ctrl</kbd>+<kbd>K</kbd> for at søge fra alle sider.</p></div>`;
+  function draw() {
+    const q = inp.value.trim(), ws = lc(q).split(/\s+/).filter(Boolean).flatMap(synOf);
+    if (!q) { res.innerHTML = tom(); hits = []; return; }
+    hits = findAll(q);
+    if (!hits.length) { res.innerHTML = `<p class="stom">Ingen træf for «${esc(q)}». Prøv et kortere ord, eller stav det på latin.</p>`; return; }
+    const best = g => Math.max(-1, ...hits.filter(x => x.g === g).map(x => x.sc));
+    res.innerHTML = [...GRP].sort((a, b) => best(b) - best(a)).map(g => {
+      const h = hits.filter(x => x.g === g); if (!h.length) return '';
+      return `<section><h3>${g} <span class="mut">${h.length}</span></h3>${h.slice(0, 6).map(x => `<button class="shit" type="button" data-i="${hits.indexOf(x)}"><b>${mark(x.t, ws)}</b>${x.sub ? `<span class="ssub">${esc(x.sub)}</span>` : ''}${x.b ? `<span class="ssn">${mark(snippet(x.b, ws), ws)}</span>` : ''}</button>`).join('')}${h.length > 6 ? `<p class="mut small" style="margin:4px 12px 0">og ${h.length - 6} mere. Skriv flere ord for at finde det præcise.</p>` : ''}</section>`;
+    }).join('');
+  }
+  function go(x) {
+    if (x.plate) { close(); openPlate(x.plate); return; }
+    let h = x.go;
+    if (x.look) { lsel = x.look; h = '#opslag'; }
+    if (x.note) { nEdit = x.note; h = '#noter'; }
+    if (x.card) { mEdit = x.card; pmode = 'egne'; h = '#oev'; }
+    close(); if (location.hash === h) route(); else location.hash = h;
+  }
+  inp.oninput = draw;
+  inp.onkeydown = e => { if (e.key === 'Enter' && hits.length) { e.preventDefault(); res.querySelector('.shit')?.click(); } if (e.key === 'ArrowDown') { e.preventDefault(); res.querySelector('.shit')?.focus(); } };
+  res.onkeydown = e => {
+    const b = $$('.shit', res), i = b.indexOf(document.activeElement); if (i < 0) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); b[Math.min(i + 1, b.length - 1)].focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); i ? b[i - 1].focus() : inp.focus(); }
+  };
+  res.onclick = e => { const w = e.target.closest('[data-w]'); if (w) { inp.value = w.dataset.w; draw(); inp.focus(); return; } const b = e.target.closest('[data-i]'); if (b) go(hits[+b.dataset.i]); };
+  draw(); inp.focus();
+}
+
 // ---------- router ----------
 function route() {
-  lb.hidden = true; $('#acc')?.remove();
+  flushNote?.(); lb.hidden = true; $('#acc')?.remove();
   const h = location.hash.slice(1) || 'hjem';
   const les = parseLesson(h), kap = KAP[h];
   const sec = les || kap ? 'laer' : h.startsWith('eks') ? 'eksamen' : h;
@@ -671,6 +833,7 @@ function route() {
   else if (h === 'laer') chapters();
   else if (h === 'oev') practice();
   else if (h === 'opslag') lookup();
+  else if (h === 'noter') notes();
   else if (h === 'privatliv') privatliv();
   else if (h === 'eksamen' || h.startsWith('eks/')) { eksamen({ app, S, save, src, openPlate, route }, h.slice(4)); }
   else home();
@@ -678,5 +841,10 @@ function route() {
 }
 addEventListener('hashchange', route);
 $('#chips').addEventListener('click', e => { if (e.target.closest('.fbk')) feedback(); });
+$('#sogBtn').onclick = () => sog();
+document.addEventListener('keydown', e => {
+  const t = e.target, typing = t.closest?.('input, textarea, select, [contenteditable]');
+  if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing && !$('#acc'))) { e.preventDefault(); sog(); }
+});
 chips(); route(); velkomst();
 }
