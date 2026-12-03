@@ -430,12 +430,29 @@ button.chip{border:0;font:inherit;font-size:13px;color:inherit;cursor:pointer}
 .mact{display:flex;gap:6px;flex:none}
 .selfg{display:flex;flex-wrap:wrap;gap:10px}.flipa{font-size:17px}
 @media (max-width:860px){.mine{grid-template-columns:1fr}}
+/* beta, feedback og velkomst */
+.betam{font:600 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--on-acc,#13110E);background:var(--acc);border-radius:99px;padding:5px 8px;margin-left:-18px;align-self:center}
+.chip.fbk{all:unset;cursor:pointer;padding:5px 12px;border-radius:99px;border:1px solid var(--acc);color:var(--acc-ink);font-size:13px;font-weight:600;white-space:nowrap}
+.chip.fbk:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.accb textarea{min-height:120px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:400;resize:vertical}
+.accb textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
+.fbt{display:flex;flex-wrap:wrap;gap:8px;border:0;margin:0;padding:0}.fbt legend{font-size:14px;font-weight:600;margin-bottom:6px;padding:0}
+.fbt label{all:unset;cursor:pointer}.fbt input{position:absolute;opacity:0;pointer-events:none}
+.fbt span{display:inline-block;padding:8px 14px;border-radius:99px;border:1px solid var(--line);font-size:14px}
+.fbt input:checked+span{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc-ink);font-weight:600}
+.fbt input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.accm.ok{color:var(--acc-ink)}.accm.fejl{color:#F08A5D}
+.velk{width:min(560px,100%)}.velk ul{list-style:none;margin:4px 0;padding:0;display:grid;gap:10px}
+.velk li{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.velk li b{display:block}.velk li span{color:var(--mut);font-size:14px}
+.velk li i{font-style:normal;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc-ink);font:600 15px var(--serif)}
+@media(max-width:600px){.betam{margin-left:-10px}.velk li{padding:10px 12px}}
 @media (prefers-reduced-motion:reduce){.accw{animation:none}}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap topin">
-  <a class="logo" href="#hjem">Origo<b>.</b></a>
+  <a class="logo" href="#hjem">Origo<b>.</b></a><span class="betam" title="Origo er i beta. Tak fordi du tester!">Beta</span>
   <nav class="main" aria-label="Hovedmenu">
     <a href="#hjem" data-r="hjem">Hjem</a><a href="#laer" data-r="laer">Lær</a><a href="#oev" data-r="oev">Øv</a><a href="#opslag" data-r="opslag">Opslag</a><a href="#eksamen" data-r="eksamen">Eksamen</a>
   </nav>
