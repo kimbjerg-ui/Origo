@@ -459,7 +459,7 @@ button.chip{border:0;font:inherit;font-size:13px;color:inherit;cursor:pointer}
 .topin>nav.main{order:1}.topin>.sogb{order:2;min-width:0}
 @media(min-width:601px){.topin{column-gap:16px}.topin>.betam{margin-left:-6px}nav.main a{padding:0 11px}}
 .sogb kbd{display:none}.topin>.chips{order:3}
-@media(max-width:600px){.topin>.sogb{order:0;margin-left:auto;padding:0 12px;min-height:42px}.sogb kbd{display:none}.topin>nav.main{flex-basis:100%;order:1;margin-inline:-8px}nav.main a{padding:0 8px}}
+@media(max-width:600px){.topin>.sogb{order:0;margin-left:auto;padding:0 12px;min-height:42px}.sogb kbd{display:none}.topin>nav.main{flex-basis:100%;order:1;margin-inline:-8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}nav.main a{flex:none}nav.main a{padding:0 7px;font-size:15.5px}}
 .accw:has(.accb.sog){align-items:flex-start}
 .accb.sog{width:min(680px,100%);padding:14px;gap:10px;margin-top:6vh}
 .sogh{display:flex;align-items:center;gap:10px;padding:0 4px 0 10px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--mut)}
@@ -480,6 +480,15 @@ button.chip{border:0;font:inherit;font-size:13px;color:inherit;cursor:pointer}
 .nlist li{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--s1)}
 .nlist li>div{display:flex;flex-direction:column;gap:4px;min-width:0}
 .nprev{white-space:pre-line;color:var(--ink2);font-size:14px;overflow-wrap:anywhere}
+
+/* bladring i plancher */
+#lb .lbnav{display:flex;align-items:center;gap:8px;flex:none}#lb #lbN{color:#D6CEC1;font-size:14px;margin-right:4px;white-space:nowrap}
+#lb #lbP,#lb #lbF{min-width:46px;padding:0;font-size:24px}#lb .btn:disabled{opacity:.35;cursor:default}
+.plate{position:relative}
+.pnav{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;top:calc(clamp(320px,52vh,520px)/2 - 22px);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:26px;line-height:1;background:rgba(19,17,14,.72);color:#F2ECE1;border:1px solid #ffffff33}
+.pnav.pv{left:10px}.pnav.nx{right:10px}.pnav:disabled{opacity:0;pointer-events:none}.pnav:focus-visible{outline:2px solid var(--acc)}
+.frename{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 6px}
+.mgrp h3 .pill{margin-left:6px;min-height:28px;font:500 12px var(--sans);vertical-align:middle}
 </style>
 </head>
 <body>
@@ -494,21 +503,21 @@ button.chip{border:0;font:inherit;font-size:13px;color:inherit;cursor:pointer}
 <main class="wrap" id="app" tabindex="-1"></main>
 <footer><div class="wrap">Plancher: Henry Gray, <span class="la">Anatomy of the Human Body</span> (1918), offentligt domæne. Figurer: <a href="https://openstax.org/details/books/anatomy-and-physiology-2e">OpenStax Anatomy and Physiology 2e</a> (Betts m.fl., Rice University), <a href="https://creativecommons.org/licenses/by/4.0/deed.da">CC BY 4.0</a>; adgang gratis på openstax.org. 3D-modeller: <a href="https://anatomytool.org/open3dmodel">Open3DModel</a> (AnatomyTOOL: LUMC Leiden, UMC Utrecht, Maastricht University, KU Leuven m.fl.), <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.da">CC BY-SA 4.0</a>, uden teksturer og forenklet til web af Origo; de ændrede modeller deles under samme licens. Sternocleidomastoideus, longus colli og de suboccipitale muskler: <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy">Z-Anatomy</a> (Kervyn, Zielinski), CC BY-SA 4.0, bygget på BodyParts3D, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC BY-SA 2.1 Japan</a>, renset af <a href="https://github.com/lucgrn3/anatomy-models">Anatomy 3D</a>. Din fremgang gemmes i din browser og, hvis du logger ind, på din profil. <a href="#privatliv">Privatliv</a>.</div></footer>
 <div id="lb" hidden role="dialog" aria-modal="true" aria-label="Planche i fuld størrelse">
-  <div class="lbt"><b id="lbT"></b><button class="btn" id="lbX">Luk</button></div>
+  <div class="lbt"><b id="lbT"></b><span class="lbnav"><span id="lbN"></span><button class="btn" id="lbP" aria-label="Forrige">‹</button><button class="btn" id="lbF" aria-label="Næste">›</button><button class="btn" id="lbX">Luk</button></span></div>
   <div class="lbs" id="lbS"><img id="lbI" alt=""></div>
   <div class="lbc" id="lbC"></div>
 </div>
-<script src="data/skulder.js"></script>
-<script src="data/albue.js"></script>
-<script src="data/hofte.js"></script>
-<script src="data/fod.js"></script>
-<script src="data/ryg.js"></script>
-<script src="data/kredslob.js"></script>
-<script src="data/fysiologi.js"></script>
-<script src="data/grundlag.js"></script>
-<script src="data/openstax.js"></script>
-<script src="config.js"></script>
-<script type="module" src="app.js"></script>
+<script src="data/skulder.js?v=9"></script>
+<script src="data/albue.js?v=9"></script>
+<script src="data/hofte.js?v=9"></script>
+<script src="data/fod.js?v=9"></script>
+<script src="data/ryg.js?v=9"></script>
+<script src="data/kredslob.js?v=9"></script>
+<script src="data/fysiologi.js?v=9"></script>
+<script src="data/grundlag.js?v=9"></script>
+<script src="data/openstax.js?v=9"></script>
+<script src="config.js?v=9"></script>
+<script type="module" src="app.js?v=9"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>
