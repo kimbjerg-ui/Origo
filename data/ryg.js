@@ -64,7 +64,7 @@ Object.assign(OB.NERVER, {
   ic: { n: 'Nn. intercostales', rod: 'T1–T11', fra: 'Rami ventrales', til: 'Interkostalmusklerne, bugmusklerne og huden på bryst og mave.', note: 'Løber i rillen under hvert ribben. Hudområderne kaldes dermatomer.' }
 });
 
-const TRUNK = ['es', 'multi', 'rot', 'ql', 'ra', 'obe', 'obi', 'tabd', 'scm', 'scal', 'splen', 'subocc', 'longcol', 'trap', 'lat', 'levsc', 'rhomb', 'b_vertebraecervicales', 'b_vertebraethoracicae', 'b_vertebraelumbales', 'b_ossacrum', 'b_oscoxae', 'b_costae', 'b_cartilagocostalis', 'b_sternum', 'b_cranium', 'b_clavicula'];
+const TRUNK = ['es', 'multi', 'rot', 'ql', 'ra', 'obe', 'obi', 'tabd', 'scm', 'scal', 'splen', 'subocc', 'longcol', 'trap', 'lat', 'levsc', 'rhomb', 'b_vertebraecervicales', 'b_vertebraethoracicae', 'b_vertebraelumbales', 'b_ossacrum', 'b_oscoxae', 'b_costae', 'b_cartilagocostalis', 'b_sternum', 'b_cranium', 'b_clavicula', 'b_scapula'];
 const SPINE = ['b_vertebraecervicales', 'b_vertebraethoracicae', 'b_vertebraelumbales', 'b_ossacrum', 'b_oscoxae', 'b_costae', 'b_cartilagocostalis', 'b_sternum', 'b_cranium'];
 
 OB.LEKTIONER.ryg = [
