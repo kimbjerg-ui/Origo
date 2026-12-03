@@ -10,4 +10,5 @@ Anatomi og fysiologi for sundhedsstuderende: lektioner, 3D-modeller, repetition 
 - Login er valgfrit (Supabase). Opsætning: `supabase/opsaetning.sql` og `config.js`.
 - Holdets forelæsningsmateriale ligger krypteret i `data/privat.bin` og låses op med holdkoden.
 
-Plancher: Gray's Anatomy (1918), offentligt domæne. 3D: Open3DModel (CC BY-SA 4.0) og BodyParts3D (CC BY-SA 2.1 JP).
+Plancher: Gray's Anatomy (1918), offentligt domæne. Figurer: OpenStax Anatomy and Physiology 2e (CC BY 4.0). 3D: Open3DModel og Z-Anatomy (CC BY-SA 4.0), BodyParts3D (CC BY-SA 2.1 JP).
+Ryggens 3D-model (`3d/ryg.glb`) bygges med `tools/ryg.mjs` af Open3DModels thorax/abdomen-, plexus brachialis- og skeletfiler plus syv halsmuskler fra Z-Anatomy.

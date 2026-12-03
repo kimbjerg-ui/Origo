@@ -10,13 +10,13 @@ const dayStr = (d = new Date()) => d.toISOString().slice(0, 10);
 const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return dayStr(d); };
 const app = $('#app');
 const src = id => OB.PLANCHER[id]?.src || `img/${id}.webp`;
-const kilde = id => OB.PLANCHER[id]?.src ? 'Diagram: Origo.' : `Gray's Anatomy, fig. ${id.slice(1).replace(/[a-z]+$/, '')}.`;
+const kilde = id => OB.PLANCHER[id]?.os ? 'Figur: OpenStax, Anatomy and Physiology 2e, CC BY 4.0.' : OB.PLANCHER[id]?.src ? 'Diagram: Origo.' : `Gray's Anatomy, fig. ${id.slice(1).replace(/[a-z]+$/, '')}.`;
 
 // ---------- kapitler ----------
 const KAPS = OB.KAPITLER.filter(k => k.klar && OB.LEKTIONER[k.id]);
 const KAP = Object.fromEntries(KAPS.map(k => [k.id, k]));
 const LES = id => OB.LEKTIONER[id];
-const OVER = { skulder: ['trap', 'delt', 'lat', 'pecmaj'], albue: ['brrad', 'prt', 'fcr', 'pl', 'fcu', 'ecrl', 'ecrb', 'ed', 'ecu', 'bic', 'tri', 'anc'] };
+const OVER = { ryg: ['trap', 'lat', 'rhomb', 'levsc', 'x:Serratus posterior superior muscle', 'x:Serratus posterior inferior muscle'], skulder: ['trap', 'delt', 'lat', 'pecmaj'], albue: ['brrad', 'prt', 'fcr', 'pl', 'fcu', 'ecrl', 'ecrb', 'ed', 'ecu', 'bic', 'tri', 'anc'] };
 const KEYS = {};
 for (const k of KAPS) {
   const set = new Set(k.r3d || []);
@@ -294,7 +294,7 @@ function lesson(kap, i) {
   function plates() {
     const pid = l.plancher[fig.p], p = OB.PLANCHER[pid];
     body.innerHTML = `<div class="plate"><button class="pimg" id="pBig" aria-label="Åbn ${esc(p.t)} i fuld størrelse"><img src="${src(pid)}" alt="${esc(p.t)}"></button>
-      <div class="pcap"><b>${p.src ? 'Diagram' : 'Fig. ' + esc(pid.slice(1).replace(/[a-z]+$/, ''))}</b> · ${esc(p.t)}. ${esc(p.d)}</div>
+      <div class="pcap"><b>${p.os ? 'OpenStax' : p.src ? 'Diagram' : 'Fig. ' + esc(pid.slice(1).replace(/[a-z]+$/, ''))}</b> · ${esc(p.t)}. ${esc(p.d)}${p.os ? ' <span class="mut">CC BY 4.0</span>' : ''}</div>
       <div class="thumbs">${l.plancher.map((x, j) => `<button aria-pressed="${j === fig.p}" data-p="${j}" aria-label="${esc(OB.PLANCHER[x].t)}"><img src="${src(x)}" alt=""></button>`).join('')}</div></div>`;
     $('#pBig').onclick = () => openPlate(pid);
     body.querySelector('.thumbs').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { fig.p = +b.dataset.p; plates(); } };

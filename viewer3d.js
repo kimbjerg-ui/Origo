@@ -1,51 +1,21 @@
-// Origo · 3D-visning af en kropsregion. Arm, ben og skelet: Open3DModel (AnatomyTOOL, CC BY-SA 4.0). Ryg: BodyParts3D (CC BY-SA 2.1 Japan).
+// Origo · 3D-visning af en kropsregion. Open3DModel (AnatomyTOOL, CC BY-SA 4.0). Ryggens model har desuden sternocleidomastoideus, longus colli/capitis
+// og de suboccipitale muskler fra Z-Anatomy (CC BY-SA 4.0, bygget på BodyParts3D, CC BY-SA 2.1 Japan).
 // Bygget videre på 3D-motoren fra det første Origo. Viser kun højre side.
 let T, OC, GL, MO, loading = null, PARTS = null;
 const CACHE = {};
 const BONES = {"b_vertebraethoracicae":["Vertebrae thoracicae","Brysthvirvler"],"b_vertebraecervicales":["Vertebrae cervicales","Halshvirvler"],"b_vertebraelumbales":["Vertebrae lumbales","Lændehvirvler"],"b_clavicula":["Clavicula","Kraveben"],"b_scapula":["Scapula","Skulderblad"],"b_ossacrum":["Os sacrum","Korsben"],"b_oscoxae":["Os coxae","Hofteben"],"b_phalangesfod":["Phalanges (fod)","Tåknogler"],"b_humerus":["Humerus","Overarmsknogle"],"b_radius":["Radius","Spoleben"],"b_ulna":["Ulna","Albueben"],"b_ossacarpi":["Ossa carpi","Håndrodsknogler"],"b_phalangeshnd":["Phalanges (hånd)","Fingerknogler"],"b_ossametacarpi":["Ossa metacarpi","Mellemhåndsknogler"],"b_femur":["Femur","Lårben"],"b_tibia":["Tibia","Skinneben"],"b_fibula":["Fibula","Lægben"],"b_talus":["Talus","Springben"],"b_patella":["Patella","Knæskal"],"b_calcaneus":["Calcaneus","Hælben"],"b_ossametatarsi":["Ossa metatarsi","Mellemfodsknogler"],"b_ossatarsi":["Ossa tarsi","Fodrodsknogler"],"b_cranium":["Cranium","Kraniet"],"b_oshyoideum":["Os hyoideum","Tungeben"],"b_sternum":["Sternum","Brystben"],"b_costae":["Costae","Ribben"],"b_cartilagocostalis":["Cartilago costalis","Ribbensbrusk"]};
 window.BONE_NAMES = BONES;
 
-function loadScript(src) {
-  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.append(s); });
-}
-async function gunzip(b64) {
-  const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-  return new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-}
 async function lib() {
   if (T) return;
   const [three, oc, gl, mo] = await Promise.all([import('three'), import('three/addons/controls/OrbitControls.js'), import('three/addons/loaders/GLTFLoader.js'), import('three/addons/libs/meshopt_decoder.module.js')]);
   T = three; OC = oc.OrbitControls; GL = gl.GLTFLoader; MO = mo.MeshoptDecoder;
 }
-// Gammel model (BodyParts3D) bruges kun til ryggen og bugvæggen, indtil Open3DModel udgiver de filer.
-async function ensureOld() {
-  if (CACHE.bp3d) return CACHE.bp3d;
-  await lib(); await loadScript('body.js');
-  const buf = await gunzip(window.BODY_GZ), meta = window.BODY_META;
-  const [lx, ly, lz] = meta.lo, [sx, sy, sz] = meta.span;
-  let off = 0; const parts = [];
-  for (const [, key, kind, mirror, nv, nf] of meta.parts) {
-    const q = new Int16Array(buf, off, nv * 3); off += nv * 6;
-    const idx = new Uint16Array(buf, off, nf * 3); off += nf * 6;
-    const pos = new Float32Array(nv * 3);
-    for (let i = 0; i < nv; i++) {
-      pos[i * 3] = lx + (q[i * 3] + 32768) / 65535 * sx;
-      pos[i * 3 + 1] = ly + (q[i * 3 + 1] + 32768) / 65535 * sy;
-      pos[i * 3 + 2] = lz + (q[i * 3 + 2] + 32768) / 65535 * sz;
-    }
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.BufferAttribute(pos, 3));
-    g.setIndex(new T.BufferAttribute(new Uint16Array(idx), 1));
-    g.computeVertexNormals(); g.computeBoundingSphere();
-    parts.push({ key, kind, g, mirror, mid: -0.0013 });
-  }
-  return CACHE.bp3d = parts;
-}
 // Ny model: Open3DModel (AnatomyTOOL, CC BY-SA 4.0), bygget om til Origo.
 function ensureNew(name) {
   return CACHE[name] ||= (async () => {
     await lib();
-    const gltf = await new GL().setMeshoptDecoder(MO).loadAsync(`3d/${name}.json`);
+    const gltf = await new GL().setMeshoptDecoder(MO).loadAsync(`3d/${name}.${name === 'ryg' ? 'glb' : 'json'}`);
     gltf.scene.updateMatrixWorld(true);
     const parts = [];
     gltf.scene.traverse(o => {
@@ -76,10 +46,10 @@ function ensureNew(name) {
 }
 const ARMK = new Set('trap levsc rhomb serr pecmin subcl delt supra infra tmin subsc tmaj lat pecmaj corb bic brach tri anc brrad prt prq sup fcr pl fcu fds fdp fpl ecrl ecrb ed ecu apl epl epb thenar addp hypo lumb inteross b_humerus b_radius b_ulna b_ossacarpi b_ossametacarpi b_phalangeshnd b_scapula b_clavicula'.split(' '));
 const BENK = new Set('gem gmax gmed gmin ilio obtext obtint pir qf tfl addb addl addm bf grac pect rf sart sm st vasti edl ehl fdl fhl gas perb perl pop sol ta tp abddm abdhal fdb intp lumbp b_oscoxae b_femur b_tibia b_fibula b_patella b_talus b_calcaneus b_ossatarsi b_ossametatarsi b_phalangesfod'.split(' '));
-const OLDK = new Set('es multi ql rot splen subocc longcol scal scm obe obi ra tabd b_oshyoideum'.split(' '));
+const RYGK = new Set('es multi ql rot splen subocc longcol scal scm obe obi ra tabd'.split(' '));
 function pickModel(opts) {
   const v = opts.vis || [];
-  if (v.some(k => OLDK.has(k))) return 'bp3d';
+  if (v.some(k => RYGK.has(k))) return 'ryg';
   if (opts.both) return 'skelet';
   if (v.some(k => BENK.has(k))) return 'ben';
   if (v.some(k => ARMK.has(k))) return 'arm';
@@ -96,7 +66,7 @@ export async function mount(el, opts) {
   const canvas = el.querySelector('canvas'), load = el.querySelector('.v3load'), tip = el.querySelector('.v3tip');
   const model = opts.model || pickModel(opts);
   let PARTS;
-  try { PARTS = model === 'bp3d' ? await ensureOld() : await ensureNew(model); } catch (e) { console.error(e); load.textContent = 'Kunne ikke hente 3D-modellen. Prøv at genindlæse siden.'; return null; }
+  try { PARTS = await ensureNew(model); } catch (e) { console.error(e); load.textContent = 'Kunne ikke hente 3D-modellen. Prøv at genindlæse siden.'; return null; }
   load.remove();
 
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
