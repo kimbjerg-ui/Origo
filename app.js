@@ -1,6 +1,6 @@
 import { mount } from './viewer3d.js';
 import { eksamen } from './eksamen.js';
-import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=11';
+import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=12';
 {
 const OB = window.OB;
 const $ = (s, r = document) => r.querySelector(s);
