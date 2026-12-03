@@ -450,13 +450,44 @@ button.chip{border:0;font:inherit;font-size:13px;color:inherit;cursor:pointer}
 .velk li i{font-style:normal;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc-ink);font:600 15px var(--serif)}
 @media(max-width:600px){.betam{margin-left:-10px}.accw{padding:10px}.accb{padding:20px;gap:10px}.accb h2{font-size:22px}.velk ul{gap:8px}.velk li{padding:9px 11px;gap:10px}.velk li i{width:28px;height:28px;font-size:13px}.velk li span{font-size:13.5px;line-height:1.45}.velk>p{font-size:14px}.velk .accr{bottom:-20px;margin:0 -20px -20px;padding:12px 20px 16px}}
 @media (prefers-reduced-motion:reduce){.accw{animation:none}}
+
+/* søg og noter */
+.sogb{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 10px 0 12px;border-radius:12px;border:1px solid var(--line);background:var(--s1);color:var(--mut);font-size:14px;min-width:150px}
+.sogb:hover{border-color:var(--mut);color:var(--ink)}
+.sogb svg,.sogh svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;flex:none}
+.sogb kbd,.stom kbd{font:12px var(--sans);padding:1px 6px;border-radius:5px;border:1px solid var(--line);background:var(--s2);color:var(--mut)}.sogb kbd{margin-left:auto}
+.topin>nav.main{order:1}.topin>.sogb{order:2;min-width:0}
+@media(min-width:601px){.topin{column-gap:16px}.topin>.betam{margin-left:-6px}nav.main a{padding:0 11px}}
+.sogb kbd{display:none}.topin>.chips{order:3}
+@media(max-width:600px){.topin>.sogb{order:0;margin-left:auto;padding:0 12px;min-height:42px}.sogb kbd{display:none}.topin>nav.main{flex-basis:100%;order:1;margin-inline:-8px}nav.main a{padding:0 8px}}
+.accw:has(.accb.sog){align-items:flex-start}
+.accb.sog{width:min(680px,100%);padding:14px;gap:10px;margin-top:6vh}
+.sogh{display:flex;align-items:center;gap:10px;padding:0 4px 0 10px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--mut)}
+.sogh:focus-within{border-color:var(--acc)}
+.accb .sogh input{flex:1;border:0;background:transparent;min-height:52px;padding:0;font-size:17px;outline:none;color:var(--ink)}
+.sres{max-height:min(64vh,620px);overflow:auto;display:flex;flex-direction:column;gap:14px;padding:2px}
+.sres h3{font:600 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 12px 4px}
+.shit{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:2px;width:100%;padding:10px 12px;border-radius:12px}
+.shit:hover,.shit:focus-visible{background:var(--s2)}.shit:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.shit b{font-weight:600}.ssub{font-size:13px;color:var(--mut)}.ssn{font-size:14px;color:var(--ink2);line-height:1.45}
+.sres mark{background:color-mix(in srgb,var(--acc) 35%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.stom{padding:10px 12px;display:flex;flex-direction:column;gap:12px;margin:0;color:var(--ink2)}.stom p{margin:0}.stip{display:flex;flex-wrap:wrap;gap:8px}
+.lnote{display:flex;flex-direction:column;gap:10px}.lnote h2{font-size:22px;margin:0}
+.lnote textarea,.mform select{font:16px/1.5 var(--sans);padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical;min-height:110px;field-sizing:content;max-height:60vh}
+.mform select{min-height:46px;padding-block:0}
+.lnote textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
+.nlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.nlist li{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--s1)}
+.nlist li>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.nprev{white-space:pre-line;color:var(--ink2);font-size:14px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap topin">
   <a class="logo" href="#hjem">Origo<b>.</b></a><span class="betam" title="Origo er i beta. Tak fordi du tester!">Beta</span>
+  <button type="button" class="sogb" id="sogBtn" aria-label="Søg i Origo" title="Søg (tast /)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Søg</span><kbd>/</kbd></button>
   <nav class="main" aria-label="Hovedmenu">
-    <a href="#hjem" data-r="hjem">Hjem</a><a href="#laer" data-r="laer">Lær</a><a href="#oev" data-r="oev">Øv</a><a href="#opslag" data-r="opslag">Opslag</a><a href="#eksamen" data-r="eksamen">Eksamen</a>
+    <a href="#hjem" data-r="hjem">Hjem</a><a href="#laer" data-r="laer">Lær</a><a href="#oev" data-r="oev">Øv</a><a href="#opslag" data-r="opslag">Opslag</a><a href="#noter" data-r="noter">Noter</a><a href="#eksamen" data-r="eksamen">Eksamen</a>
   </nav>
   <div class="chips" id="chips"></div>
 </div></header>
