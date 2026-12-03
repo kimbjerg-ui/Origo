@@ -1,6 +1,6 @@
 import { mount } from './viewer3d.js';
 import { eksamen } from './eksamen.js';
-import { filer, filMeta, filIndlaes } from './filer.js?v=10';
+import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=11';
 {
 const OB = window.OB;
 const $ = (s, r = document) => r.querySelector(s);
@@ -59,6 +59,7 @@ async function pull() {
     const { data, error } = await CLOUD.sb.from('fremgang').select('data').eq('user_id', CLOUD.user.id).maybeSingle();
     if (error) throw error;
     const d = data && data.data;
+    filSky(CLOUD.sb, CLOUD.user.id); filSync().then(() => { if (location.hash.startsWith('#filer')) route(); });
     if (d && (d._t || 0) > (S._t || 0)) {
       S = { ...DEF, ...d };
       try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
@@ -76,7 +77,7 @@ function setCloud(st) { CLOUD.state = st; chips(); }
     if (data.session) { CLOUD.user = data.session.user; await pull(); } else setCloud('ude');
     CLOUD.sb.auth.onAuthStateChange((ev, ses) => {
       if (ev === 'SIGNED_IN' && ses && (!CLOUD.user || CLOUD.user.id !== ses.user.id)) { CLOUD.user = ses.user; pull(); }
-      if (ev === 'SIGNED_OUT') { CLOUD.user = null; setCloud('ude'); }
+      if (ev === 'SIGNED_OUT') { CLOUD.user = null; filSky(null); setCloud('ude'); }
     });
   } catch (e) { setCloud('fejl'); }
 })();
@@ -111,12 +112,12 @@ function konto(mode) {
   d.addEventListener('click', async e => {
     if (e.target === d || e.target.closest('[data-x]')) return close();
     const sw = e.target.closest('[data-sw]'); if (sw) { e.preventDefault(); return konto(sw.dataset.sw); }
-    if (e.target.closest('[data-out]')) { await CLOUD.sb.auth.signOut(); try { localStorage.removeItem(KEY); } catch (x) {} location.hash = '#hjem'; location.reload(); }
+    if (e.target.closest('[data-out]')) { await CLOUD.sb.auth.signOut(); await filLogUd(); try { localStorage.removeItem(KEY); } catch (x) {} location.hash = '#hjem'; location.reload(); }
     if (e.target.closest('[data-del]')) {
       const m = $('.accm', d); m.textContent = 'Sletter …';
       const { error } = await CLOUD.sb.rpc('slet_mig');
       if (error) { m.textContent = ERR(error.message); return; }
-      await CLOUD.sb.auth.signOut(); try { localStorage.removeItem(KEY); } catch (x) {} location.hash = '#hjem'; location.reload();
+      await CLOUD.sb.auth.signOut(); await filLogUd(); try { localStorage.removeItem(KEY); } catch (x) {} location.hash = '#hjem'; location.reload();
     }
   });
   const f = $('form', d);
@@ -140,7 +141,7 @@ function privatliv() {
   <p class="lead">Kort sagt: du kan bruge alt uden profil. Opretter du en profil, gemmer vi kun det, der skal til for at din fremgang følger dig.</p>
   <h2>Uden profil</h2><p>Din fremgang (færdige lektioner, quizsvar, repetitionskort, dine egne kort, XP, eksamensdato og en evt. holdkode) gemmes kun i din egen browser. Intet sendes til os.</p>
   <h2>Med profil</h2><p>Vi gemmer din e-mail, en krypteret version af din adgangskode og din fremgang. Data ligger hos Supabase på servere i EU. Vi bruger dem kun til at vise dig din egen fremgang: de sælges ikke, deles ikke og bruges ikke til reklame. Andre brugere kan ikke se dine data.</p>
-  <h2>Dine egne filer</h2><p>PowerPoints og PDF'er, du lægger ind under Mit stof, læses i din browser og gemmes kun på den enhed, du bruger. De sendes ikke til Origo eller til andre, og de følger ikke med din profil. Du kan slette dem når som helst.</p><h2>Cookies og sporing</h2><p>Origo bruger ingen reklame- eller statistikcookies. Når du er logget ind, gemmer browseren en login-nøgle, så du ikke skal logge ind hver gang.</p>
+  <h2>Dine egne filer</h2><p>PowerPoints og PDF'er, du lægger ind under Mit stof, læses i din browser og gemmes på den enhed, du bruger. Er du logget ind, gemmes teksten fra filerne (ikke billederne) også på din profil hos Supabase i EU, så du har den på alle dine enheder. Kun du kan se dine filer, de deles aldrig med andre, og du kan slette dem når som helst. Læg kun materiale ind, du selv har adgang til gennem din uddannelse, og del det ikke videre.</p><h2>Cookies og sporing</h2><p>Origo bruger ingen reklame- eller statistikcookies. Når du er logget ind, gemmer browseren en login-nøgle, så du ikke skal logge ind hver gang.</p>
   <h2>Dine rettigheder</h2><p>Du kan til enhver tid slette din profil og al gemt fremgang: tryk på profilknappen øverst og vælg «Slet min profil». Spørgsmål kan sendes til Kim Bjerg, der står bag Origo.</p>
   <p class="mut">Plancher og 3D-modeller er under åbne licenser, se bunden af siden. Forelæsningsmaterialet er holdets og er låst med en holdkode.</p></article>`;
 }

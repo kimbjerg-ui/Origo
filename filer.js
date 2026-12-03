@@ -27,11 +27,58 @@ const fjern = id => tx('readwrite', s => s.delete(id));
 
 // Oversigt uden billeder, til lister og søgning. Opdateres efter hver ændring.
 let META = [];
-const metaOf = f => ({ id: f.id, navn: f.navn, fil: f.fil, typ: f.typ, u: f.u, antal: f.slides.length, s: f.slides.map(s => ({ nr: s.nr, t: s.t, x: [s.t, ...s.l, s.n].filter(Boolean).join(' ') })) });
+const metaOf = f => ({ id: f.id, navn: f.navn, fil: f.fil, typ: f.typ, u: f.u, sky: !!f.sky, kunTekst: !!f.kunTekst, antal: f.slides.length, s: f.slides.map(s => ({ nr: s.nr, t: s.t, x: [s.t, ...s.l, s.n].filter(Boolean).join(' ') })) });
 export const filMeta = () => META;
 export async function filIndlaes() {
   try { META = (await tx('readonly', s => s.getAll())).map(metaOf).sort((a, b) => b.u - a.u); } catch (e) { META = []; }
   return META;
+}
+
+// ---------- profilen ----------
+// Er man logget ind, gemmes teksten fra hver fil også på profilen (tabellen filer i Supabase), aldrig billederne.
+// Så dukker filen op på ens andre enheder som tekst. Højst 25 MB pr. bruger; loftet håndhæves også i databasen.
+export const KVOTE = 25 * 1024 * 1024;
+let SKY = null, BRUGT = null;
+export function filSky(sb, uid) { SKY = sb && uid ? { sb, uid } : null; BRUGT = null; }
+const tekstUdgave = f => f.slides.map(s => ({ nr: s.nr, t: s.t, l: s.l, n: s.n }));
+async function op(f) {
+  if (!SKY) return 'ude';
+  const { error } = await SKY.sb.from('filer').upsert({ user_id: SKY.uid, id: f.id, navn: f.navn, fil: f.fil, typ: f.typ, antal: f.slides.length, data: tekstUdgave(f) });
+  if (error) return /origo_kvote/.test(error.message) ? 'fuld' : 'fejl';
+  if (!f.sky) { f.sky = true; f.uid = SKY.uid; await gem(f); }
+  return 'ok';
+}
+async function brugt() {
+  const { data, error } = await SKY.sb.from('filer').select('bytes');
+  if (!error) BRUGT = data.reduce((a, r) => a + r.bytes, 0);
+}
+export async function filSync() {
+  if (!SKY || filSync.p) return filSync.p;
+  return filSync.p = (async () => {
+    try {
+      const uid = SKY.uid, { data: rows, error } = await SKY.sb.from('filer').select('id,navn,updated_at');
+      if (error) throw error;
+      const lokale = await tx('readonly', s => s.getAll()), L = Object.fromEntries(lokale.map(f => [f.id, f])), R = new Map(rows.map(r => [r.id, r]));
+      const nye = rows.filter(r => !L[r.id]).map(r => r.id);
+      for (let i = 0; i < nye.length; i += 10) {
+        const { data: fulde, error: e2 } = await SKY.sb.from('filer').select('id,navn,fil,typ,data,updated_at').in('id', nye.slice(i, i + 10));
+        if (e2) throw e2;
+        for (const r of fulde) await gem({ id: r.id, navn: r.navn, fil: r.fil, typ: r.typ, u: Date.parse(r.updated_at), slides: r.data.map(x => ({ nr: x.nr, t: x.t || '', l: x.l || [], n: x.n || '', b: [] })), media: {}, sky: true, uid, kunTekst: true });
+      }
+      for (const f of lokale) {
+        const r = R.get(f.id);
+        if (f.sky && f.uid === uid && !r) await fjern(f.id); // slettet på en anden enhed
+        else if (r && f.navn !== r.navn) { f.navn = r.navn; await gem(f); }
+      }
+      for (const f of lokale) if (!f.sky && !f.kunTekst && (await op(f)) === 'fuld') break;
+      await brugt();
+    } catch (e) { /* uden net: filerne på enheden virker stadig */ }
+    finally { filSync.p = null; await filIndlaes(); }
+  })();
+}
+// Ved log ud fjernes de filer, der ligger på profilen, fra enheden. De hentes igen ved næste login.
+export async function filLogUd() {
+  try { for (const f of await tx('readonly', s => s.getAll())) if (f.sky) await fjern(f.id); } catch (e) { }
 }
 
 // ---------- indlæsning af filer ----------
@@ -172,18 +219,25 @@ export async function filer(ctx, sti) {
   const [id, nr] = (sti || '').split('/');
   if (id) return viser(id, +nr || 1);
   await filIndlaes();
+  await liste();
+  if (SKY) { await filSync(); if (location.hash === '#filer' && $('#drop')) await liste(); }
+}
+const mb = b => b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toLocaleString('da-DK', { maximumFractionDigits: 1 })} MB`;
+async function liste() {
   let plads = '';
   try { const e = await navigator.storage?.estimate?.(); if (e && e.usage > 5e6) plads = `Dine filer fylder ca. ${Math.round(e.usage / 1e6)} MB på denne enhed.`; } catch (e) { }
+  const prof = SKY ? (BRUGT === null ? '' : `<div class="fkvote"><span>Din profil: ${BRUGT ? mb(BRUGT) : '0 MB'} af 25 MB brugt</span><span class="bar"><i style="width:${Math.min(100, BRUGT / KVOTE * 100).toFixed(1)}%"></i></span></div>`)
+    : '<p class="fkvote mut">Log ind, så kommer teksten fra dine filer med på alle dine enheder.</p>';
   X.app.innerHTML = `${X.tabs('filer')}
-  <p class="lead" style="margin-bottom:22px">Læg underviserens PowerPoint eller PDF ind, så kan du bladre i den, søge i den, skrive noter og lave kort ud fra den. Filerne bliver kun på denne enhed, de deles ikke med andre.</p>
+  <p class="lead" style="margin-bottom:22px">Læg underviserens PowerPoint eller PDF ind, så kan du bladre i den, søge i den, skrive noter og lave kort ud fra den. Filerne deles aldrig med andre.</p>${prof}
   <label class="drop" id="drop"><input type="file" id="fIn" accept=".pptx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" multiple>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
     <b>Vælg PowerPoint eller PDF</b><span class="mut">eller træk filerne herind · .pptx og .pdf</span></label>
   <p class="fstat" id="fSt" role="status"></p>
   ${META.length ? `<div class="mhead" style="margin-top:26px"><h2>Dine filer <span class="mut">${META.length}</span></h2></div>
-  <div class="fgrid">${META.map(f => `<a class="etile efile" href="#filer/${f.id}"><span class="ftyp">${f.typ === 'pdf' ? 'PDF' : 'PowerPoint'}</span><span class="et">${esc(f.navn)}</span><span class="es">${f.antal} ${f.typ === 'pdf' ? 'sider' : 'slides'} · lagt ind ${naar(f.u)}</span><span class="em">${esc(f.fil)}</span></a>`).join('')}</div>`
+  <div class="fgrid">${META.map(f => `<a class="etile efile" href="#filer/${f.id}"><span class="ftyp">${f.typ === 'pdf' ? 'PDF' : 'PowerPoint'}</span><span class="et">${esc(f.navn)}</span><span class="es">${f.antal} ${f.typ === 'pdf' ? 'sider' : 'slides'} · lagt ind ${naar(f.u)}</span><span class="fsted">${f.kunTekst ? 'Fra din profil · kun tekst' : f.sky ? 'På denne enhed og din profil' : 'Kun på denne enhed'}</span><span class="em">${esc(f.fil)}</span></a>`).join('')}</div>`
     : '<p class="mut" style="margin-top:22px">Du har ikke lagt nogen filer ind endnu.</p>'}
-  <p class="mut small" style="margin-top:22px">${plads ? plads + ' ' : ''}Tip: på iPhone bliver filerne bedst gemt, når Origo er installeret på hjemmeskærmen. Safari kan ellers rydde dem, hvis du ikke har brugt Origo i flere uger.</p>`;
+  <p class="mut small" style="margin-top:22px">${plads ? plads + ' ' : ''}På profilen gemmes kun teksten. Billederne bliver på den enhed, hvor du lagde filen ind. Tip: på iPhone bliver filerne bedst gemt, når Origo er installeret på hjemmeskærmen.</p>`;
   const inp = $('#fIn'), drop = $('#drop'), st = $('#fSt');
   async function tag(fs) {
     let sidst = null, n = 0;
@@ -191,7 +245,11 @@ export async function filer(ctx, sti) {
       try { sidst = await indlaes(f, t => st.textContent = `${f.name}: ${t}`); n++; }
       catch (e) { console.error(e); st.innerHTML = `<b>${esc(f.name)}:</b> ${esc(fejlTekst(e))}`; st.classList.add('fejl'); return; }
     }
+    let svar = 'ude';
+    if (SKY) { st.textContent = 'Gemmer på din profil …'; for (const f of (await tx('readonly', s => s.getAll())).filter(f => !f.sky && !f.kunTekst)) if ((svar = await op(f)) === 'fuld') break; await brugt(); }
     await filIndlaes(); X.touch(0);
+    if (svar === 'fuld') X.toast('Pladsen på din profil (25 MB) er brugt. Filen ligger kun på denne enhed.');
+    else if (svar === 'fejl') X.toast('Filen er gemt på enheden. Den kommer med på profilen næste gang, du har forbindelse.');
     if (n === 1) location.hash = '#filer/' + sidst.id; else X.route();
   }
   inp.onchange = () => inp.files.length && tag([...inp.files]);
@@ -203,22 +261,22 @@ export async function filer(ctx, sti) {
 async function viser(id, nr) {
   const f = await hent(id);
   if (!f) { X.app.innerHTML = `${X.tabs('filer')}<p>Filen findes ikke på denne enhed. <a href="#filer">Se dine filer</a>.</p>`; return; }
-  const S = f.slides, n = S.length, pdf = f.typ === 'pdf', ord = pdf ? 'Side' : 'Slide';
+  const S = f.slides, n = S.length, pdf = f.typ === 'pdf', side = pdf && !f.kunTekst, ord = pdf ? 'Side' : 'Slide';
   let i = Math.min(Math.max(nr, 1), n) - 1;
   const bil = {}; for (const [k, b] of Object.entries(f.media)) bil[k] = url(b);
   X.app.innerHTML = `<div class="ehead"><a class="eback" href="#filer">← Dine filer</a><div class="kick">${pdf ? 'PDF' : 'PowerPoint'} · ${n} ${pdf ? 'sider' : 'slides'}</div>
-    <h1>${esc(f.navn)}</h1><div class="frename"><button class="pill" id="uRen">Omdøb</button><button class="pill" id="uDel">Slet fra enheden</button><span class="mut small">${esc(f.fil)}</span></div></div>
+    <h1>${esc(f.navn)}</h1><div class="frename"><button class="pill" id="uRen">Omdøb</button><button class="pill" id="uDel">Slet</button><span class="mut small">${esc(f.fil)}</span></div>${f.kunTekst ? '<p class="mut small" style="margin:6px 0 0">Hentet fra din profil. Billederne ligger kun på den enhed, hvor filen blev lagt ind.</p>' : ''}</div>
     <div class="esearch"><input type="search" id="uQ" placeholder="Søg i filen" aria-label="Søg i filen"><span class="note" id="uQn"></span></div>
     <div class="uhits" id="uHits" hidden></div>
     <div class="ustage card"><div class="uvis" id="uVis"></div>
       <div class="ubar"><button class="btn ghost" id="uP" aria-label="Forrige">‹</button><span id="uN" aria-live="polite"></span><button class="btn ghost" id="uF" aria-label="Næste">›</button></div>
-      <div class="uthumbs" id="uTh">${S.map((s, j) => pdf ? `<button data-j="${j}" aria-label="Side ${s.nr}"><img src="${bil[s.b[0]]}" alt="" loading="lazy"></button>` : `<button data-j="${j}" class="utn" aria-label="Slide ${s.nr}: ${esc(s.t)}">${s.nr}</button>`).join('')}</div></div>
+      <div class="uthumbs" id="uTh">${S.map((s, j) => side ? `<button data-j="${j}" aria-label="Side ${s.nr}"><img src="${bil[s.b[0]]}" alt="" loading="lazy"></button>` : `<button data-j="${j}" class="utn" aria-label="Slide ${s.nr}: ${esc(s.t)}">${s.nr}</button>`).join('')}</div></div>
     <div style="margin-top:24px">${X.noteBox('u:' + f.id, 'filen')}</div>`;
   X.noteWire('u:' + f.id);
   const vis = $('#uVis');
   function tegn() {
     const s = S[i];
-    vis.innerHTML = pdf ? `<button class="uside" id="uBig" aria-label="Vis side ${s.nr} i fuld størrelse"><img src="${bil[s.b[0]]}" alt="Side ${s.nr}: ${esc(s.t)}"></button>`
+    vis.innerHTML = side ? `<button class="uside" id="uBig" aria-label="Vis side ${s.nr} i fuld størrelse"><img src="${bil[s.b[0]]}" alt="Side ${s.nr}: ${esc(s.t)}"></button>`
       : `<article class="uslide"><span class="esn">${s.nr}</span><div><h2>${esc(s.t || 'Uden titel')}</h2>${s.l.length ? `<ul>${s.l.map(x => x.includes(' | ') ? `<li class="etrow">${x.split(' | ').map(c => `<span>${esc(c)}</span>`).join('')}</li>` : `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
         ${s.b.length ? `<div class="ubil">${s.b.map(b => `<button data-b="${b}"><img src="${bil[b]}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}</div></article>`;
     vis.insertAdjacentHTML('beforeend', `${s.n ? `<details class="enote" open><summary>Underviserens noter</summary><p style="white-space:pre-line">${esc(s.n)}</p></details>` : ''}
@@ -249,10 +307,11 @@ async function viser(id, nr) {
   $('#uHits').onclick = e => { const b = e.target.closest('[data-nr]'); if (b) { i = +b.dataset.nr - 1; tegn(); $('.ustage').scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
   $('#uRen').onclick = async () => {
     const nyt = (prompt('Dit eget navn til filen:', f.navn) || '').trim().slice(0, 120); if (!nyt || nyt === f.navn) return;
-    f.navn = nyt; await gem(f); await filIndlaes(); $('h1').textContent = nyt;
+    f.navn = nyt; await gem(f); if (f.sky) await op(f); await filIndlaes(); $('h1').textContent = nyt;
   };
   $('#uDel').onclick = async () => {
-    if (!confirm(`Slet «${f.navn}» fra denne enhed? Dine noter til filen bliver liggende under Noter.`)) return;
+    if (!confirm(f.sky ? `Slet «${f.navn}» fra denne enhed og fra din profil, så den forsvinder på alle dine enheder? Dine noter til filen bliver liggende under Noter.` : `Slet «${f.navn}» fra denne enhed? Dine noter til filen bliver liggende under Noter.`)) return;
+    if (f.sky) { if (!SKY) { alert('Log ind for at slette filen fra din profil.'); return; } const { error } = await SKY.sb.from('filer').delete().eq('id', f.id); if (error) { alert('Filen kunne ikke slettes fra profilen lige nu. Prøv igen, når du har forbindelse.'); return; } }
     await fjern(f.id); await filIndlaes(); location.hash = '#filer';
   };
   tegn();
