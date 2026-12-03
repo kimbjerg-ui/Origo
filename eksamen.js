@@ -1,6 +1,8 @@
 // Origo · Eksamen. Regioner, generelle spørgsmål, fysiologi, prøveeksamen og mundtlig træning.
 // Bygges til eksamen.js sammen med figur-hjælperne (se build).
 let X; // kontekst fra app.js
+// Brugerens eget navn til en forelæsning (fx «Skulder uge 4» i stedet for filnavnet).
+const fN = f => X.S.fnavn?.[f.id] || f.t;
 const OB = window.OB;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -90,7 +92,7 @@ function lockWire() {
 }
 const FOR = () => (PRIVAT && OB.FOR) || null;
 const forOf = (key, id) => (FOR()?.filer || []).filter(f => f[key].includes(id));
-const forLinks = fs => fs.length ? `<div class="eforl"><span class="eyebrow">Fra dine forelæsninger</span>${fs.map(f => `<a href="#eks/f-${f.id}">${esc(f.t)} <span>${f.antal} slides</span></a>`).join('')}</div>` : '';
+const forLinks = fs => fs.length ? `<div class="eforl"><span class="eyebrow">Fra dine forelæsninger</span>${fs.map(f => `<a href="#eks/f-${f.id}">${esc(fN(f))} <span>${f.antal} slides</span></a>`).join('')}</div>` : '';
 
 // ---------- tilstand ----------
 const st = () => { const S = X.S; S.ek ||= {}; S.ek.k ||= {}; S.ek.q ||= {}; S.ek.oral ||= {}; S.ek.demo ||= {}; S.ek.mock ||= {}; return S.ek; };
@@ -143,7 +145,7 @@ function hub() {
     ${emner.map(em => `<h3 class="eh3">${esc(em)}</h3><div class="egrid">${E.EX.filter(x => x.emne === em && (PRIVAT || x.type !== 'Forel')).map(x => tile(x, x.id, '', x.titel, TYPE[x.type] || '')).join('')}</div>`).join('')}</section>
   ${FOR() ? `<section class="eblock"><div class="ebh"><h2>Holdets forelæsninger</h2><span class="echip">Holdet</span><p class="mut">${FOR().filer.length} filer og ${FOR().filer.reduce((a, f) => a + f.antal, 0)} slides fra holdets forelæsninger, søgbare slide for slide. Låst op med holdkoden: del ikke koden uden for holdet.</p></div>
     <a class="etile eordt" href="#eks/ordbog"><span class="enr">Aa</span><span class="et">Anatomisk ordbog</span><span class="es">${FOR().ORD.length} latinske og græske ord forklaret. Ordene er også understreget i forelæsningerne, så du kan trykke på dem.</span></a>
-    ${FOR().GR.map(ty => `<h3 class="eh3">${ty}</h3><div class="egrid">${FOR().filer.filter(f => f.g === ty).map(f => `<a class="etile efile" href="#eks/f-${f.id}"><span class="et">${esc(f.t)}</span><span class="es">${f.antal} slides${f.reg.length ? ' · region ' + f.reg.map(r => nrTxt(item(r))).join(', ') : ''}</span><span class="em">${esc(f.fil)}</span></a>`).join('')}</div>`).join('')}</section>` : lockBox()}
+    ${FOR().GR.map(ty => `<h3 class="eh3">${ty}</h3><div class="egrid">${FOR().filer.filter(f => f.g === ty).map(f => `<a class="etile efile" href="#eks/f-${f.id}"><span class="et">${esc(fN(f))}</span><span class="es">${f.antal} slides${f.reg.length ? ' · region ' + f.reg.map(r => nrTxt(item(r))).join(', ') : ''}</span><span class="em">${esc(f.fil)}</span></a>`).join('')}</div>`).join('')}</section>` : lockBox()}
   <section class="eblock eduo">
     <a class="card eprove" href="#eks/prove"><span class="eyebrow">Prøveeksamen</span><h2>Test dig selv på tid</h2><p class="mut">${E.MOCK.mc.length} multiple choice, ${E.MOCK.kort.length} korte og ${E.MOCK.lang.length} lange spørgsmål med modelsvar.${e.mock.best != null ? ` Din bedste score: <b>${e.mock.best} af ${E.MOCK.mc.length}</b>.` : ''}</p><span class="btn line" style="align-self:flex-start">Start prøveeksamen</span></a>
     <details class="card eguide"><summary><span class="eyebrow">Sådan bygger du dit svar</span><h2>Samme rækkefølge hver gang</h2></summary>
@@ -287,12 +289,20 @@ function lecture(f) {
   const line = l => l.includes(' | ') ? `<div class="etrow">${l.split(' | ').map(c => `<span>${esc(c)}</span>`).join('')}</div>` : `<li>${esc(l)}</li>`;
   const card = sl => `<article class="eslide" data-q="${esc((sl.l.join(' ') + ' ' + sl.n).toLowerCase())}"><span class="esn">${sl.nr}</span><div><h3>${esc(sl.l[0] || 'Uden titel')}</h3>${sl.l.length > 1 ? `<ul>${sl.l.slice(1).map(line).join('')}</ul>` : ''}${sl.n ? `<details class="enote"><summary>Underviserens noter</summary><p>${esc(sl.n)}</p></details>` : ''}</div></article>`;
   X.app.innerHTML = `<div class="eks"><div class="esingle">
-  <div class="ehead"><a class="eback" href="#eksamen">← Eksamen</a><div class="kick">Holdets forelæsninger · ${esc(f.typ)} · <span class="echip" style="margin:0">Holdet</span></div><h1>${esc(f.t)}</h1>
+  <div class="ehead"><a class="eback" href="#eksamen">← Eksamen</a><div class="kick">Holdets forelæsninger · ${esc(f.typ)} · <span class="echip" style="margin:0">Holdet</span></div><h1 id="fTitel">${esc(fN(f))}</h1><div class="frename"><button class="pill" id="fRen">Giv den dit eget navn</button>${X.S.fnavn?.[f.id] ? `<span class="mut small">Holdets navn: ${esc(f.t)}</span>` : ''}</div>
   <p class="lead">${f.antal} slides fra <i>${esc(f.fil)}</i>. Kun teksten er med. Billederne finder du i selve filen, slide-numrene passer.</p>
   ${rel.length ? `<div class="echips">${rel.map(it => `<a class="echip2" href="#eks/${it.id}">${it.led ? 'Region ' + nrTxt(it) + ': ' + esc(it.n) : it.nr ? esc(it.nr + '. ' + it.t) : esc(it.titel)}</a>`).join('')}</div>` : ''}</div>
   <div class="esearch"><input type="search" id="fq" placeholder="Søg i forelæsningen, fx menisk eller n. femoralis" aria-label="Søg i forelæsningen"><span class="note" id="fqn">${f.s.length} slides med tekst</span></div>
-  <div class="eslides">${ordify(f.s.map(card).join(''))}</div></div></div>`;
+  <div class="eslides">${ordify(f.s.map(card).join(''))}</div>
+  <div style="margin-top:28px">${X.noteBox('f:' + f.id, 'forelæsningen')}</div></div></div>`;
   ordTip(X.app);
+  X.noteWire('f:' + f.id);
+  $('#fRen').onclick = () => {
+    const nyt = prompt('Dit eget navn til forelæsningen (tomt = holdets navn):', fN(f)); if (nyt === null) return;
+    const v = nyt.trim().slice(0, 80); if (!X.S.fnavn) X.S.fnavn = {};
+    if (!v || v === f.t) delete X.S.fnavn[f.id]; else X.S.fnavn[f.id] = v;
+    X.save(); lecture(f);
+  };
   const q = $('#fq'), all = $$('.eslide');
   q.oninput = () => { const v = q.value.trim().toLowerCase(); let n = 0; all.forEach(a => { const ok = !v || a.dataset.q.includes(v); a.hidden = !ok; if (ok) n++; }); $('#fqn').textContent = v ? `${n} slides matcher` : `${f.s.length} slides med tekst`; };
 }

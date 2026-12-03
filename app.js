@@ -30,12 +30,13 @@ const lessonDone = kap => LES(kap).filter((_, i) => S.done[`${kap}-${i + 1}`]).l
 
 // ---------- fremgang ----------
 const KEY = 'oevebord2';
-const DEF = { done: {}, quiz: {}, xp: 0, days: [], cards: {}, stats: {}, mine: [], noter: [], eksamen: '', sidst: '', scope: 'alt', scope3d: 'skulder' };
+const DEF = { done: {}, quiz: {}, xp: 0, days: [], cards: {}, stats: {}, mine: [], noter: [], fnavn: {}, eksamen: '', sidst: '', scope: 'alt', scope3d: 'skulder' };
 let S = { ...DEF };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
 if (!KAP[S.scope3d] || !KAP[S.scope3d].r3d) S.scope3d = KAPS.find(k => k.r3d).id;
 if (!Array.isArray(S.mine)) S.mine = [];
 if (!Array.isArray(S.noter)) S.noter = [];
+if (!S.fnavn || typeof S.fnavn !== 'object') S.fnavn = {};
 if (S.scope !== 'alt' && S.scope !== 'egne' && !KAP[S.scope]) S.scope = 'alt';
 // Fremgang: gemmes altid i browseren. Er man logget ind (valgfrit), gemmes den også på ens egen profil (Supabase, EU) og følger med på tværs af enheder.
 const CFG = window.OVB_CONFIG || {};
@@ -193,15 +194,41 @@ const opts4 = (a, d) => shuf([a, ...shuf(d).slice(0, 3)]);
 
 // ---------- lightbox ----------
 const lb = $('#lb');
-function openPlate(id) {
-  const p = OB.PLANCHER[id]; if (!p) return;
-  $('#lbT').textContent = p.t; $('#lbC').textContent = p.d + ' ' + kilde(id);
-  $('#lbI').src = src(id); $('#lbI').alt = p.t; lb.classList.remove('z'); lb.hidden = false; $('#lbX').focus();
+// Lightbox: viser én planche ad gangen og kan bladre i den række, den blev åbnet fra (pile, knapper eller swipe).
+const LB = { list: [], i: 0 };
+function openPlate(id, list) {
+  if (!OB.PLANCHER[id]) return;
+  if (!list) list = [...new Set($$('[data-pl]').map(b => b.dataset.pl))];
+  list = list.filter(x => OB.PLANCHER[x]); if (!list.includes(id)) list = [id];
+  LB.list = list; LB.i = list.indexOf(id); const was = lb.hidden; showPlate(); lb.hidden = false; if (was) $('#lbX').focus();
 }
+function showPlate() {
+  const id = LB.list[LB.i], p = OB.PLANCHER[id], n = LB.list.length;
+  $('#lbT').textContent = p.t; $('#lbC').textContent = p.d + ' ' + kilde(id);
+  $('#lbI').src = src(id); $('#lbI').alt = p.t; lb.classList.remove('z'); $('#lbS').scrollTo(0, 0);
+  $('#lbN').textContent = n > 1 ? `${LB.i + 1} af ${n}` : '';
+  $('#lbP').hidden = $('#lbF').hidden = n < 2; $('#lbP').disabled = LB.i === 0; $('#lbF').disabled = LB.i === n - 1;
+}
+const bladr = d => { const j = LB.i + d; if (j < 0 || j >= LB.list.length) return; LB.i = j; showPlate(); };
+$('#lbP').onclick = () => bladr(-1); $('#lbF').onclick = () => bladr(1);
+// Swipe til siden på telefon og tablet. Ikke når billedet er zoomet, så man kan panorere.
+function swipe(el, fn) {
+  let x0 = null, y0 = 0;
+  el.addEventListener('touchstart', e => { if (e.touches.length === 1) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } else x0 = null; }, { passive: true });
+  el.addEventListener('touchend', e => {
+    if (x0 === null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) fn(dx < 0 ? 1 : -1, e);
+  }, { passive: true });
+}
+swipe($('#lbS'), d => { if (!lb.classList.contains('z')) bladr(d); });
 $('#lbX').onclick = () => { lb.hidden = true; };
 $('#lbI').onclick = () => lb.classList.toggle('z');
 lb.addEventListener('click', e => { if (e.target === lb) lb.hidden = true; });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !lb.hidden) lb.hidden = true; });
+document.addEventListener('keydown', e => {
+  if (lb.hidden) return;
+  if (e.key === 'Escape') lb.hidden = true;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); bladr(e.key === 'ArrowLeft' ? -1 : 1); }
+});
 
 // ---------- visninger ----------
 const kapCard = k => {
@@ -373,10 +400,15 @@ function lesson(kap, i) {
     body.innerHTML = `<div class="plate"><button class="pimg" id="pBig" aria-label="Åbn ${esc(p.t)} i fuld størrelse"><img src="${src(pid)}" alt="${esc(p.t)}"></button>
       <div class="pcap"><b>${p.os ? 'OpenStax' : p.src ? 'Diagram' : 'Fig. ' + esc(pid.slice(1).replace(/[a-z]+$/, ''))}</b> · ${esc(p.t)}. ${esc(p.d)}${p.os ? ' <span class="mut">CC BY 4.0</span>' : ''}</div>
       <div class="thumbs">${l.plancher.map((x, j) => `<button aria-pressed="${j === fig.p}" data-p="${j}" aria-label="${esc(OB.PLANCHER[x].t)}"><img src="${src(x)}" alt=""></button>`).join('')}</div></div>`;
-    $('#pBig').onclick = () => openPlate(pid);
+    $('#pBig').onclick = () => openPlate(pid, l.plancher);
+    if (l.plancher.length > 1) { $('#pBig').insertAdjacentHTML('afterend', `<button class="pnav pv" aria-label="Forrige planche"${fig.p ? '' : ' disabled'}>‹</button><button class="pnav nx" aria-label="Næste planche"${fig.p < l.plancher.length - 1 ? '' : ' disabled'}>›</button>`); body.querySelector('.pv').onclick = () => step(-1); body.querySelector('.nx').onclick = () => step(1); swipe($('#pBig'), step); }
     body.querySelector('.thumbs').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { fig.p = +b.dataset.p; plates(); } };
-    $('#fHint').textContent = 'Tryk på planchen for at zoome';
+    $('#fHint').textContent = l.plancher.length > 1 ? `Planche ${fig.p + 1} af ${l.plancher.length} · swipe eller brug piletasterne` : 'Tryk på planchen for at zoome';
   }
+  function step(d) { const j = fig.p + d; if (fig.tab !== 'pl' || j < 0 || j >= l.plancher.length) return; fig.p = j; plates(); }
+  // Pile til siden blader i lektionens plancher, når man ikke skriver i et felt.
+  const pil = e => { if (!body.isConnected) return document.removeEventListener('keydown', pil); if (!lb.hidden || $('#acc') || e.target.closest?.('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); };
+  document.addEventListener('keydown', pil);
   async function three(sel) {
     body.innerHTML = `<div class="v3" id="v3"></div><div class="v3bar">
       <button class="pill" data-v="front">Forfra</button><button class="pill" data-v="back">Bagfra</button><button class="pill" data-v="right">Fra siden</button><button class="pill" data-v="top">Oppefra</button>
@@ -665,11 +697,16 @@ function lookup() {
 // ---------- noter ----------
 // Egne noter: frie noter og én note pr. lektion. Gemmes i S.noter ({ id, k: lektion eller '', t, x, u }) og følger med profilen.
 const MAX_NOTER = 1000, MAX_NOTE = 8000;
-let nEdit = null, flushNote = null;
+let nEdit = null, flushNote = null, nLek = '';
 const nId = () => 'n:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const lesNote = id => S.noter.find(n => n.k === id);
-const lesTitel = id => { const p = parseLesson(id); return p ? `${KAP[p[0]].titel} · ${LES(p[0])[p[1]].nr}. ${LES(p[0])[p[1]].titel}` : ''; };
+const lesNote = id => S.noter.find(n => n.k === id && !n.g);
+const forel = id => (OB.FOR?.filer || []).find(f => f.id === id);
+const fNavn = f => S.fnavn?.[f.id] || f.t;
+// k: en Origo-lektion ('skulder-2'), en af holdets forelæsninger ('f:<id>') eller tom.
+const lesTitel = id => { if (id?.startsWith('f:')) { const f = forel(id.slice(2)); return f ? 'Forelæsning · ' + fNavn(f) : 'Forelæsning'; } const p = parseLesson(id); return p ? `${KAP[p[0]].titel} · ${LES(p[0])[p[1]].nr}. ${LES(p[0])[p[1]].titel}` : ''; };
+const kHref = k => k.startsWith('f:') ? '#eks/f-' + k.slice(2) : '#' + k;
 const noteTitel = n => n.t || (n.k ? lesTitel(n.k) : '') || n.x.trim().split(/\n/)[0].slice(0, 80) || 'Note uden titel';
+const egneLek = () => [...new Set(S.noter.map(n => n.g).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'da'));
 const naar = u => { const d = new Date(u), t = dayStr(); const s = dayStr(d); return s === t ? 'i dag' : s === addDays(t, -1) ? 'i går' : d.toLocaleDateString('da-DK', { day: 'numeric', month: 'short' }); };
 function setLesNote(id, x) {
   const n = lesNote(id);
@@ -678,10 +715,10 @@ function setLesNote(id, x) {
   else if (S.noter.length < MAX_NOTER) S.noter.push({ id: nId(), k: id, t: '', x, u: Date.now() });
   save();
 }
-function noteBox(id) {
+function noteBox(id, hvad = 'lektionen') {
   const n = lesNote(id);
   return `<section class="card lnote" aria-labelledby="lnH"><div class="qhead"><h2 id="lnH">Dine noter</h2><span class="mut small" id="lnS" role="status">${n ? 'Gemt ' + naar(n.u) : 'Gemmes automatisk'}</span></div>
-    <textarea id="lnT" rows="4" maxlength="${MAX_NOTE}" aria-labelledby="lnH" placeholder="Skriv eller indsæt dine egne noter til lektionen: huskeregler, det underviseren sagde, eller tekst fra dine egne slides.">${esc(n ? n.x : '')}</textarea>
+    <textarea id="lnT" rows="4" maxlength="${MAX_NOTE}" aria-labelledby="lnH" placeholder="Skriv eller indsæt dine egne noter til ${hvad}: huskeregler, det underviseren sagde, eller tekst fra dine egne slides.">${esc(n ? n.x : '')}</textarea>
     <span class="mut small">Dine noter kan søges i og samles under <a href="#noter">Noter</a>.</span></section>`;
 }
 function noteWire(id) {
@@ -693,34 +730,41 @@ function noteWire(id) {
 function notes() {
   flushNote = null;
   const L = [...S.noter].sort((a, b) => b.u - a.u), cur = nEdit && S.noter.find(n => n.id === nEdit);
+  const fs = OB.FOR?.filer || [], fsel = fs.length ? `<optgroup label="Holdets forelæsninger">${fs.map(f => `<option value="f:${f.id}"${cur && cur.k === 'f:' + f.id ? ' selected' : ''}>${esc(fNavn(f))}</option>`).join('')}</optgroup>` : '';
+  const gl = egneLek(), grp = n => n.g || (n.k ? lesTitel(n.k) : '') || '';
+  const grupper = [...new Set(L.map(grp))].sort((a, b) => !a - !b || a.localeCompare(b, 'da')).map(g => [g, L.filter(n => grp(n) === g)]);
   const opts = KAPS.map(k => `<optgroup label="${esc(k.titel)}">${LES(k.id).map((l, i) => { const v = `${k.id}-${i + 1}`; return `<option value="${v}"${cur && cur.k === v ? ' selected' : ''}>${l.nr}. ${esc(l.titel)}</option>`; }).join('')}</optgroup>`).join('');
   app.innerHTML = `<div class="kick">Dit eget materiale</div><h1 style="margin-bottom:8px">Noter</h1><p class="lead" style="margin-bottom:26px">Skriv dine egne noter, eller indsæt tekst fra dine egne slides, bøger og forelæsninger. Noter, du skriver i en lektion, samles også her. Alt kan findes med søgningen øverst.</p>
   <div class="mine"><div class="mcol">
     <form class="card mform" id="nF"><h2>${cur ? 'Ret noten' : 'Ny note'}</h2>
       <label><span>Titel <span class="mut">(valgfri)</span></span><input name="t" maxlength="120" placeholder="fx Rotatormanchetten med egne ord" value="${esc(cur ? cur.t : '')}"></label>
-      <label><span>Hører til <span class="mut">(valgfrit)</span></span><select name="k"><option value="">Ingen bestemt lektion</option>${opts}</select></label>
+      <label><span>Din egen lektion <span class="mut">(valgfri)</span></span><input name="g" list="nLek" maxlength="80" placeholder="fx Farmakologi uge 3" value="${esc(cur ? cur.g || '' : nLek)}"></label>
+      <datalist id="nLek">${gl.map(g => `<option value="${esc(g)}">`).join('')}</datalist>
+      <label><span>Knyt til en lektion i Origo <span class="mut">(valgfrit)</span></span><select name="k"><option value="">Ingen</option>${fsel}${opts}</select></label>
       <label>Note <textarea name="x" rows="9" maxlength="${MAX_NOTE}" placeholder="Skriv her, eller indsæt tekst med Ctrl+V / ⌘V.">${esc(cur ? cur.x : '')}</textarea></label>
       <div class="mrow"><button class="btn acc">${cur ? 'Gem ændringer' : 'Gem note'}</button>${cur ? '<button class="btn ghost" type="button" id="nCancel">Fortryd</button>' : ''}<span class="mmsg" id="nMsg" role="status"></span></div>
     </form></div>
     <div class="mlist"><div class="mhead"><h2>Dine noter <span class="mut">${L.length}</span></h2></div>
-      ${L.length ? `<ul class="nlist">${L.map(n => `<li><div><b>${esc(noteTitel(n))}</b><span class="nprev">${esc(n.x.slice(0, 220))}${n.x.length > 220 ? ' …' : ''}</span><span class="mut small">${n.k ? `<a href="#${n.k}">Åbn lektionen</a> · ` : ''}${naar(n.u)}</span></div><span class="mact"><button class="pill" data-ed="${n.id}">Ret</button><button class="pill" data-del="${n.id}">Slet</button></span></li>`).join('')}</ul>`
+      ${L.length ? grupper.map(([g, l]) => `<section class="mgrp"><h3>${g ? esc(g) : 'Løse noter'} <span class="mut">${l.length}</span>${g && gl.includes(g) ? ` <button class="pill" data-ren="${esc(g)}">Omdøb</button>` : ''}</h3><ul class="nlist">${l.map(n => `<li><div><b>${esc(n.t || (n.g && n.k ? lesTitel(n.k) : '') || n.x.trim().split(/\n/)[0].slice(0, 80))}</b><span class="nprev">${esc(n.x.slice(0, 220))}${n.x.length > 220 ? ' …' : ''}</span><span class="mut small">${n.k ? `<a href="${kHref(n.k)}">${n.k.startsWith('f:') ? 'Åbn forelæsningen' : 'Åbn lektionen'}</a> · ` : ''}${naar(n.u)}</span></div><span class="mact"><button class="pill" data-ed="${n.id}">Ret</button><button class="pill" data-del="${n.id}">Slet</button></span></li>`).join('')}</ul></section>`).join('')
       : '<p class="mut">Du har ingen noter endnu. Skriv den første her, eller skriv direkte under en lektion. Noterne gemmes i browseren og på din profil, hvis du er logget ind.</p>'}
     </div></div>`;
   const F = $('#nF');
   F.onsubmit = e => {
     e.preventDefault();
-    const d = new FormData(F), t = String(d.get('t')).trim(), k = String(d.get('k')), x = String(d.get('x')).replace(/\s+$/, '');
+    const d = new FormData(F), t = String(d.get('t')).trim(), k = String(d.get('k')), g = String(d.get('g')).trim(), x = String(d.get('x')).replace(/\s+$/, '');
+    nLek = g;
     if (!x.trim()) { $('#nMsg').textContent = 'Skriv noget i noten først.'; return; }
-    const other = k && S.noter.find(n => n.k === k && n !== cur);
+    const other = k && !g && S.noter.find(n => n.k === k && !n.g && n !== cur);
     if (other) { other.x = other.x.replace(/\s+$/, '') + '\n\n' + (t ? t + '\n' : '') + x; other.u = Date.now(); if (cur) S.noter = S.noter.filter(n => n !== cur); }
-    else if (cur) Object.assign(cur, { t, k, x, u: Date.now() });
-    else { if (S.noter.length >= MAX_NOTER) { $('#nMsg').textContent = `Du kan højst have ${MAX_NOTER} noter.`; return; } S.noter.push({ id: nId(), k, t, x, u: Date.now() }); }
+    else if (cur) Object.assign(cur, { t, k, g, x, u: Date.now() });
+    else { if (S.noter.length >= MAX_NOTER) { $('#nMsg').textContent = `Du kan højst have ${MAX_NOTER} noter.`; return; } S.noter.push({ id: nId(), k, g, t, x, u: Date.now() }); }
     nEdit = null; save(); notes();
     $('#nMsg').textContent = other ? 'Føjet til din note i lektionen.' : cur ? 'Noten er rettet.' : 'Gemt.';
   };
   $('#nCancel') && ($('#nCancel').onclick = () => { nEdit = null; notes(); });
   app.querySelector('.mlist').onclick = e => {
-    const ed = e.target.closest('[data-ed]'), del = e.target.closest('[data-del]');
+    const ed = e.target.closest('[data-ed]'), del = e.target.closest('[data-del]'), ren = e.target.closest('[data-ren]');
+    if (ren) { const old = ren.dataset.ren, nyt = (prompt('Nyt navn til lektionen:', old) || '').trim().slice(0, 80); if (nyt && nyt !== old) { S.noter.forEach(n => { if (n.g === old) n.g = nyt; }); if (nLek === old) nLek = nyt; save(); notes(); } return; }
     if (ed) { nEdit = ed.dataset.ed; notes(); F.scrollIntoView?.({ block: 'start' }); $('#nF textarea').focus(); }
     if (del && confirm('Slet noten?')) { S.noter = S.noter.filter(n => n.id !== del.dataset.del); save(); notes(); }
   };
@@ -752,7 +796,7 @@ function eksIdx() {
 }
 function egneIdx() {
   return [
-    ...S.noter.map(n => ({ g: 'Dine noter', t: noteTitel(n), sub: n.k ? lesTitel(n.k) : 'Note', b: n.x, note: n.id })),
+    ...S.noter.map(n => ({ g: 'Dine noter', t: noteTitel(n), sub: [n.g, n.k && lesTitel(n.k)].filter(Boolean).join(' · ') || 'Note', b: n.x, note: n.id })),
     ...S.mine.map(m => ({ g: 'Dine kort', t: m.q, sub: m.e || 'Eget kort', b: `${m.a} ${m.x || ''}`, card: m.id }))
   ];
 }
@@ -835,7 +879,7 @@ function route() {
   else if (h === 'opslag') lookup();
   else if (h === 'noter') notes();
   else if (h === 'privatliv') privatliv();
-  else if (h === 'eksamen' || h.startsWith('eks/')) { eksamen({ app, S, save, src, openPlate, route }, h.slice(4)); }
+  else if (h === 'eksamen' || h.startsWith('eks/')) { eksamen({ app, S, save, src, openPlate, route, noteBox, noteWire }, h.slice(4)); }
   else home();
   window.scrollTo(0, 0);
 }
