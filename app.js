@@ -16,7 +16,7 @@ const kilde = id => OB.PLANCHER[id]?.os ? 'Figur: OpenStax, Anatomy and Physiolo
 const KAPS = OB.KAPITLER.filter(k => k.klar && OB.LEKTIONER[k.id]);
 const KAP = Object.fromEntries(KAPS.map(k => [k.id, k]));
 const LES = id => OB.LEKTIONER[id];
-const OVER = { ryg: ['trap', 'lat', 'rhomb', 'levsc', 'x:Serratus posterior superior muscle', 'x:Serratus posterior inferior muscle'], skulder: ['trap', 'delt', 'lat', 'pecmaj'], albue: ['brrad', 'prt', 'fcr', 'pl', 'fcu', 'ecrl', 'ecrb', 'ed', 'ecu', 'bic', 'tri', 'anc'] };
+const OVER = { ryg: ['trap', 'lat', 'rhomb', 'levsc', 'x:M. serratus posterior superior', 'x:M. serratus posterior inferior'], skulder: ['trap', 'delt', 'lat', 'pecmaj'], albue: ['brrad', 'prt', 'fcr', 'pl', 'fcu', 'ecrl', 'ecrb', 'ed', 'ecu', 'bic', 'tri', 'anc'] };
 const KEYS = {};
 for (const k of KAPS) {
   const set = new Set(k.r3d || []);
@@ -266,6 +266,19 @@ function chapter(kap) {
     <span style="padding:4px 18px 18px;display:flex;flex-direction:column;gap:6px"><span class="kick">Lektion ${l.nr} · ca. ${l.min} min${S.done[`${kap}-${i + 1}`] ? ' · <b style="color:var(--acc-ink)">✓ gennemført</b>' : ''}</span><b style="font:600 22px var(--serif)">${esc(l.titel)}</b><span class="mut small">${esc(l.intro)}</span></span></a>`).join('')}</div>`;
 }
 
+// ---------- skræl lag i 3D ----------
+function skraelInfo(v, peel, out, back, skjulNavne) {
+  if (peel) {
+    const navne = v.skrael();
+    out.innerHTML = navne.length ? (skjulNavne ? `<span class="mut">Lag ${v.antalLag()} er skrællet af (${navne.length} ${navne.length === 1 ? 'muskel' : 'muskler'}). Drej modellen for at skrælle fra en anden side.</span>` : `<span class="mut">Lag ${v.antalLag()} fjernet:</span> ${navne.map(n => `<span class="la">${esc(n)}</span>`).join(', ')}. <span class="mut">Drej modellen for at skrælle fra en anden side.</span>`)
+      : '<span class="mut">Der er ikke flere muskler at skrælle fra denne vinkel. Drej modellen, eller læg et lag tilbage.</span>';
+  } else {
+    const n = v.laegTilbage();
+    out.innerHTML = `<span class="mut">${n ? `Lag ${n + 1} er lagt tilbage. ${n} lag er stadig skrællet af.` : 'Alle lag er lagt tilbage.'}</span>`;
+  }
+  back.disabled = !v.antalLag();
+}
+
 // ---------- lektion ----------
 function lesson(kap, i) {
   const K = KAP[kap], L = LES(kap), l = L[i], id = `${kap}-${i + 1}`; S.sidst = id; save();
@@ -304,6 +317,7 @@ function lesson(kap, i) {
     body.innerHTML = `<div class="v3" id="v3"></div><div class="v3bar">
       <button class="pill" data-v="front">Forfra</button><button class="pill" data-v="back">Bagfra</button><button class="pill" data-v="right">Fra siden</button><button class="pill" data-v="top">Oppefra</button>
       ${(t3.skjul || []).map(k => `<button class="pill" data-h="${k}" aria-pressed="false">Vis ${esc(nameOf(k).replace(/^Mm?\. /, ''))}</button>`).join('')}
+      <button class="pill skr" id="vPeel">Skræl et lag</button><button class="pill" id="vBack" disabled>Læg lag tilbage</button>
       <button class="pill" id="vOnly" aria-pressed="false">Kun valgt + knogler</button><button class="pill" id="vReset">Nulstil</button></div>
       <div class="v3sel" id="v3sel"><span class="mut">Træk for at dreje. Tryk på en muskel for at se, hvad den hedder. Lysegrøn = valgt, rød = lektionens fokus.</span></div>`;
     $('#fHint').textContent = K.side || 'Højre side';
@@ -317,7 +331,8 @@ function lesson(kap, i) {
       if (b.dataset.h) b.setAttribute('aria-pressed', fig.v.toggleHidden(b.dataset.h));
       if (b.dataset.l) b.setAttribute('aria-pressed', fig.v.layer(b.dataset.l, b.getAttribute('aria-pressed') !== 'true'));
       if (b.id === 'vOnly') { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); fig.v.only(on); }
-      if (b.id === 'vReset') { fig.v.reset(); pickInfo(null); }
+      if (b.id === 'vReset') { fig.v.reset(); pickInfo(null); $('#vBack').disabled = true; }
+      if (b.id === 'vPeel' || b.id === 'vBack') skraelInfo(fig.v, b.id === 'vPeel', $('#v3sel'), $('#vBack'));
     };
     if (sel) { fig.v.select(sel, true); pickInfo(sel, true); }
   }
@@ -506,7 +521,7 @@ function mine() {
 }
 async function find3d(kap) {
   const K = KAP[kap], body = $('#pBody');
-  body.innerHTML = `<div class="fig"><div class="v3" id="fv"></div><div class="v3bar"><button class="pill" data-v="front">Forfra</button><button class="pill" data-v="back">Bagfra</button><button class="pill" data-v="right">Fra siden</button><button class="pill" id="sup" aria-pressed="false">Skjul de overfladiske muskler</button></div></div><div class="card quiz" id="fq" style="margin-top:16px"><span class="mut">Henter modellen …</span></div>`;
+  body.innerHTML = `<div class="fig"><div class="v3" id="fv"></div><div class="v3bar"><button class="pill" data-v="front">Forfra</button><button class="pill" data-v="back">Bagfra</button><button class="pill" data-v="right">Fra siden</button><button class="pill" id="sup" aria-pressed="false">Skjul de overfladiske muskler</button><button class="pill skr" id="fPeel">Skræl et lag</button><button class="pill" id="fBack" disabled>Læg lag tilbage</button></div><div class="v3sel" id="fSt" hidden></div></div><div class="card quiz" id="fq" style="margin-top:16px"><span class="mut">Henter modellen …</span></div>`;
   const pool = K.r3d.filter(k => OB.MUSKLER[k] && k !== 'subcl');
   const st = { t: null, type: 'name', done: false, ok: 0, all: 0, opts: [] };
   const v = await mount($('#fv'), { both: K.both, vis: K.r3d, fokus: [], frameKeys: K.f3d, view: K.view3d || 'front', name: nameOf, onPick: k => { if (st.type === 'find' && !st.done && k) answer(k === st.t, k); } });
@@ -516,6 +531,7 @@ async function find3d(kap) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.v) v.view(b.dataset.v);
     if (b.id === 'sup') { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); (OVER[kap] || []).forEach(k => v.toggleHidden(k)); }
+    if (b.id === 'fPeel' || b.id === 'fBack') { $('#fSt').hidden = false; skraelInfo(v, b.id === 'fPeel', $('#fSt'), $('#fBack'), true); }
   };
   function next() {
     let t; do { t = pool[Math.random() * pool.length | 0]; } while (t === st.t && pool.length > 1);
