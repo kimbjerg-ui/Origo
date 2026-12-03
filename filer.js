@@ -1,0 +1,279 @@
+// Origo · Egne filer: PowerPoint og PDF, som den studerende selv lægger ind.
+// Filerne læses i browseren og gemmes kun på denne enhed (IndexedDB). Intet sendes til en server.
+// PowerPoint (.pptx): tekst, billeder og underviserens noter pr. slide. PDF: hver side som billede plus teksten.
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/';
+const JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js';
+const MAX_MB = 150, MAX_SIDER = 400;
+let X; // kontekst fra app.js
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---------- lager ----------
+function db() {
+  return db.p ||= new Promise((ok, fejl) => {
+    const r = indexedDB.open('origo-filer', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('filer', { keyPath: 'id' });
+    r.onsuccess = () => ok(r.result); r.onerror = () => { db.p = null; fejl(r.error); };
+  });
+}
+async function tx(mode, fn) {
+  const d = await db();
+  return new Promise((ok, fejl) => { const t = d.transaction('filer', mode), r = fn(t.objectStore('filer')); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => fejl(t.error); });
+}
+const hent = id => tx('readonly', s => s.get(id));
+const gem = f => tx('readwrite', s => s.put(f));
+const fjern = id => tx('readwrite', s => s.delete(id));
+
+// Oversigt uden billeder, til lister og søgning. Opdateres efter hver ændring.
+let META = [];
+const metaOf = f => ({ id: f.id, navn: f.navn, fil: f.fil, typ: f.typ, u: f.u, antal: f.slides.length, s: f.slides.map(s => ({ nr: s.nr, t: s.t, x: [s.t, ...s.l, s.n].filter(Boolean).join(' ') })) });
+export const filMeta = () => META;
+export async function filIndlaes() {
+  try { META = (await tx('readonly', s => s.getAll())).map(metaOf).sort((a, b) => b.u - a.u); } catch (e) { META = []; }
+  return META;
+}
+
+// ---------- indlæsning af filer ----------
+const script = src => new Promise((ok, fejl) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => fejl(new Error('net')); document.head.append(s); });
+const tekstAf = el => [...el.getElementsByTagNameNS('*', 't')].map(t => t.textContent).join('');
+const normSti = (base, mål) => {
+  if (mål.startsWith('/')) return mål.slice(1);
+  const dele = base.split('/').slice(0, -1);
+  for (const d of mål.split('/')) d === '..' ? dele.pop() : d !== '.' && dele.push(d);
+  return dele.join('/');
+};
+const BILLED = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', svg: 'image/svg+xml' };
+// Store billeder skaleres ned, så en hel forelæsning ikke fylder for meget på telefonen.
+async function mindre(blob, max = 1600) {
+  if (blob.size < 400e3 || blob.type === 'image/svg+xml' || blob.type === 'image/gif') return blob;
+  try {
+    const bm = await createImageBitmap(blob), k = Math.min(1, max / Math.max(bm.width, bm.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bm, 0, 0, c.width, c.height);
+    const ny = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85));
+    return ny && ny.size < blob.size ? ny : blob;
+  } catch (e) { return blob; }
+}
+
+async function laesPptx(buf, vis) {
+  if (!window.JSZip) await script(JSZIP);
+  const zip = await window.JSZip.loadAsync(buf);
+  const xml = async p => { const f = zip.file(p); return f ? new DOMParser().parseFromString(await f.async('string'), 'application/xml') : null; };
+  const rels = async p => {
+    const i = p.lastIndexOf('/'), d = await xml(`${p.slice(0, i)}/_rels/${p.slice(i + 1)}.rels`), m = {};
+    if (d) for (const r of d.getElementsByTagName('Relationship')) if (r.getAttribute('TargetMode') !== 'External') m[r.getAttribute('Id')] = { t: r.getAttribute('Type') || '', til: normSti(p, r.getAttribute('Target')) };
+    return m;
+  };
+  const pres = await xml('ppt/presentation.xml');
+  if (!pres) throw new Error('format');
+  const pr = await rels('ppt/presentation.xml');
+  const stier = [...pres.getElementsByTagNameNS('*', 'sldId')].map(e => pr[e.getAttribute('r:id')]?.til).filter(Boolean);
+  const slides = [], brug = {};
+  for (const [i, sti] of stier.entries()) {
+    vis(`Læser slide ${i + 1} af ${stier.length} …`);
+    const d = await xml(sti), r = await rels(sti); if (!d) continue;
+    let t = ''; const l = [], iTabel = new Set();
+    for (const tbl of d.getElementsByTagNameNS('*', 'tbl')) for (const tr of tbl.getElementsByTagNameNS('*', 'tr')) {
+      const celler = [...tr.getElementsByTagNameNS('*', 'tc')].map(tc => { [...tc.getElementsByTagNameNS('*', 'p')].forEach(p => iTabel.add(p)); return [...tc.getElementsByTagNameNS('*', 'p')].map(tekstAf).join(' ').trim(); });
+      if (celler.some(Boolean)) l.push(celler.join(' | '));
+    }
+    const tabelLinjer = l.splice(0);
+    for (const sp of d.getElementsByTagNameNS('*', 'sp')) {
+      const ph = sp.getElementsByTagNameNS('*', 'ph')[0], typ = ph?.getAttribute('type') || '';
+      if (['sldNum', 'dt', 'ftr'].includes(typ)) continue;
+      const linjer = [...sp.getElementsByTagNameNS('*', 'p')].filter(p => !iTabel.has(p)).map(p => tekstAf(p).trim()).filter(Boolean);
+      if (!linjer.length) continue;
+      if (!t && (typ === 'title' || typ === 'ctrTitle')) { t = linjer.join(' '); continue; }
+      l.push(...linjer);
+    }
+    l.push(...tabelLinjer);
+    if (!t && l.length) t = l.shift();
+    const billeder = [];
+    for (const x of Object.values(r)) {
+      if (x.t.endsWith('/image')) { const ext = x.til.split('.').pop().toLowerCase(); if (BILLED[ext] && zip.file(x.til) && !billeder.includes(x.til)) billeder.push(x.til); }
+    }
+    let n = '';
+    const ns = Object.values(r).find(x => x.t.endsWith('/notesSlide'));
+    if (ns) { const nd = await xml(ns.til); if (nd) n = [...nd.getElementsByTagNameNS('*', 'sp')].filter(sp => sp.getElementsByTagNameNS('*', 'ph')[0]?.getAttribute('type') === 'body').flatMap(sp => [...sp.getElementsByTagNameNS('*', 'p')].map(p => tekstAf(p).trim())).filter(Boolean).join('\n'); }
+    billeder.forEach(b => brug[b] = (brug[b] || 0) + 1);
+    slides.push({ nr: i + 1, t: t.slice(0, 200), l, n, b: billeder });
+  }
+  // Et billede på næsten alle slides er et logo eller en baggrund: det springes over.
+  const logo = new Set(Object.entries(brug).filter(([, c]) => slides.length >= 4 && c >= slides.length * 0.6).map(([b]) => b));
+  const media = {};
+  let k = 0; const alleB = Object.keys(brug).filter(b => !logo.has(b));
+  for (const b of alleB) {
+    vis(`Gemmer billeder ${++k} af ${alleB.length} …`);
+    const ext = b.split('.').pop().toLowerCase();
+    media[b] = await mindre(new Blob([await zip.file(b).async('uint8array')], { type: BILLED[ext] }));
+  }
+  slides.forEach(s => s.b = s.b.filter(b => media[b]));
+  return { slides, media };
+}
+
+async function laesPdf(buf, vis) {
+  const pdfjs = await import(PDFJS + 'pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
+  const task = pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }), doc = await task.promise;
+  const n = Math.min(doc.numPages, MAX_SIDER), slides = [], media = {};
+  for (let i = 1; i <= n; i++) {
+    vis(`Læser side ${i} af ${n} …`);
+    const side = await doc.getPage(i), v1 = side.getViewport({ scale: 1 }), k = Math.min(1600 / Math.max(v1.width, v1.height) * (v1.width > v1.height ? 1 : 1.2), 3);
+    const vp = side.getViewport({ scale: k }), c = document.createElement('canvas');
+    c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+    await side.render({ canvas: c, viewport: vp }).promise;
+    media['s' + i] = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.82));
+    const tc = await side.getTextContent();
+    let linje = '', linjer = [];
+    for (const it of tc.items) { linje += it.str; if (it.hasEOL) { if (linje.trim()) linjer.push(linje.trim().replace(/\s+/g, ' ')); linje = ''; } }
+    if (linje.trim()) linjer.push(linje.trim().replace(/\s+/g, ' '));
+    slides.push({ nr: i, t: (linjer[0] || '').slice(0, 200), l: linjer.slice(1), n: '', b: ['s' + i], side: true });
+    side.cleanup();
+  }
+  await task.destroy();
+  return { slides, media };
+}
+
+async function indlaes(fil, vis) {
+  const navn = fil.name, ext = navn.split('.').pop().toLowerCase();
+  if (ext === 'ppt') throw new Error('ppt');
+  if (ext === 'key' || ext === 'odp') throw new Error('andet');
+  if (ext !== 'pptx' && ext !== 'pdf') throw new Error('andet');
+  if (fil.size > MAX_MB * 1e6) throw new Error('stor');
+  const buf = await fil.arrayBuffer();
+  const r = ext === 'pdf' ? await laesPdf(buf, vis) : await laesPptx(buf, vis);
+  if (!r.slides.length) throw new Error('tom');
+  const f = { id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), navn: navn.replace(/\.(pptx|pdf)$/i, '').replace(/[_]+/g, ' ').trim(), fil: navn, typ: ext, u: Date.now(), ...r };
+  vis('Gemmer …');
+  await gem(f);
+  try { navigator.storage?.persist?.(); } catch (e) { }
+  return f;
+}
+const FEJL = {
+  ppt: 'Det gamle PowerPoint-format (.ppt) kan ikke læses. Åbn filen i PowerPoint, vælg Gem som og gem som .pptx eller PDF.',
+  andet: 'Origo kan læse PowerPoint (.pptx) og PDF. Fra Keynote og Google Slides: vælg Eksportér eller Download som PDF eller PowerPoint.',
+  stor: `Filen er over ${MAX_MB} MB. Gem den som PDF i mindre kvalitet, eller del den op.`,
+  tom: 'Der var ingen slides i filen.',
+  format: 'Filen kunne ikke læses som PowerPoint. Prøv at gemme den som PDF.',
+  net: 'Læseren kunne ikke hentes. Tjek din internetforbindelse, og prøv igen.',
+  plads: 'Der er ikke mere plads til filer i browseren på denne enhed. Slet en fil, du ikke bruger, og prøv igen.'
+};
+const fejlTekst = e => FEJL[e?.message] || (e?.name === 'QuotaExceededError' ? FEJL.plads : e?.name === 'PasswordException' ? 'PDF’en er beskyttet med adgangskode og kan ikke læses.' : 'Filen kunne ikke læses. Prøv at gemme den som PDF og læg den ind igen.');
+
+// ---------- visninger ----------
+let URLS = [];
+const ryd = () => { URLS.forEach(u => URL.revokeObjectURL(u)); URLS = []; };
+const url = b => { const u = URL.createObjectURL(b); URLS.push(u); return u; };
+const naar = u => new Date(u).toLocaleDateString('da-DK', { day: 'numeric', month: 'short', year: 'numeric' });
+
+export async function filer(ctx, sti) {
+  X = ctx; ryd();
+  const [id, nr] = (sti || '').split('/');
+  if (id) return viser(id, +nr || 1);
+  await filIndlaes();
+  let plads = '';
+  try { const e = await navigator.storage?.estimate?.(); if (e && e.usage > 5e6) plads = `Dine filer fylder ca. ${Math.round(e.usage / 1e6)} MB på denne enhed.`; } catch (e) { }
+  X.app.innerHTML = `${X.tabs('filer')}
+  <p class="lead" style="margin-bottom:22px">Læg underviserens PowerPoint eller PDF ind, så kan du bladre i den, søge i den, skrive noter og lave kort ud fra den. Filerne bliver kun på denne enhed, de deles ikke med andre.</p>
+  <label class="drop" id="drop"><input type="file" id="fIn" accept=".pptx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" multiple>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+    <b>Vælg PowerPoint eller PDF</b><span class="mut">eller træk filerne herind · .pptx og .pdf</span></label>
+  <p class="fstat" id="fSt" role="status"></p>
+  ${META.length ? `<div class="mhead" style="margin-top:26px"><h2>Dine filer <span class="mut">${META.length}</span></h2></div>
+  <div class="fgrid">${META.map(f => `<a class="etile efile" href="#filer/${f.id}"><span class="ftyp">${f.typ === 'pdf' ? 'PDF' : 'PowerPoint'}</span><span class="et">${esc(f.navn)}</span><span class="es">${f.antal} ${f.typ === 'pdf' ? 'sider' : 'slides'} · lagt ind ${naar(f.u)}</span><span class="em">${esc(f.fil)}</span></a>`).join('')}</div>`
+    : '<p class="mut" style="margin-top:22px">Du har ikke lagt nogen filer ind endnu.</p>'}
+  <p class="mut small" style="margin-top:22px">${plads ? plads + ' ' : ''}Tip: på iPhone bliver filerne bedst gemt, når Origo er installeret på hjemmeskærmen. Safari kan ellers rydde dem, hvis du ikke har brugt Origo i flere uger.</p>`;
+  const inp = $('#fIn'), drop = $('#drop'), st = $('#fSt');
+  async function tag(fs) {
+    let sidst = null, n = 0;
+    for (const f of fs) {
+      try { sidst = await indlaes(f, t => st.textContent = `${f.name}: ${t}`); n++; }
+      catch (e) { console.error(e); st.innerHTML = `<b>${esc(f.name)}:</b> ${esc(fejlTekst(e))}`; st.classList.add('fejl'); return; }
+    }
+    await filIndlaes(); X.touch(0);
+    if (n === 1) location.hash = '#filer/' + sidst.id; else X.route();
+  }
+  inp.onchange = () => inp.files.length && tag([...inp.files]);
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files.length) tag([...e.dataTransfer.files]); };
+}
+
+async function viser(id, nr) {
+  const f = await hent(id);
+  if (!f) { X.app.innerHTML = `${X.tabs('filer')}<p>Filen findes ikke på denne enhed. <a href="#filer">Se dine filer</a>.</p>`; return; }
+  const S = f.slides, n = S.length, pdf = f.typ === 'pdf', ord = pdf ? 'Side' : 'Slide';
+  let i = Math.min(Math.max(nr, 1), n) - 1;
+  const bil = {}; for (const [k, b] of Object.entries(f.media)) bil[k] = url(b);
+  X.app.innerHTML = `<div class="ehead"><a class="eback" href="#filer">← Dine filer</a><div class="kick">${pdf ? 'PDF' : 'PowerPoint'} · ${n} ${pdf ? 'sider' : 'slides'}</div>
+    <h1>${esc(f.navn)}</h1><div class="frename"><button class="pill" id="uRen">Omdøb</button><button class="pill" id="uDel">Slet fra enheden</button><span class="mut small">${esc(f.fil)}</span></div></div>
+    <div class="esearch"><input type="search" id="uQ" placeholder="Søg i filen" aria-label="Søg i filen"><span class="note" id="uQn"></span></div>
+    <div class="uhits" id="uHits" hidden></div>
+    <div class="ustage card"><div class="uvis" id="uVis"></div>
+      <div class="ubar"><button class="btn ghost" id="uP" aria-label="Forrige">‹</button><span id="uN" aria-live="polite"></span><button class="btn ghost" id="uF" aria-label="Næste">›</button></div>
+      <div class="uthumbs" id="uTh">${S.map((s, j) => pdf ? `<button data-j="${j}" aria-label="Side ${s.nr}"><img src="${bil[s.b[0]]}" alt="" loading="lazy"></button>` : `<button data-j="${j}" class="utn" aria-label="Slide ${s.nr}: ${esc(s.t)}">${s.nr}</button>`).join('')}</div></div>
+    <div style="margin-top:24px">${X.noteBox('u:' + f.id, 'filen')}</div>`;
+  X.noteWire('u:' + f.id);
+  const vis = $('#uVis');
+  function tegn() {
+    const s = S[i];
+    vis.innerHTML = pdf ? `<button class="uside" id="uBig" aria-label="Vis side ${s.nr} i fuld størrelse"><img src="${bil[s.b[0]]}" alt="Side ${s.nr}: ${esc(s.t)}"></button>`
+      : `<article class="uslide"><span class="esn">${s.nr}</span><div><h2>${esc(s.t || 'Uden titel')}</h2>${s.l.length ? `<ul>${s.l.map(x => x.includes(' | ') ? `<li class="etrow">${x.split(' | ').map(c => `<span>${esc(c)}</span>`).join('')}</li>` : `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+        ${s.b.length ? `<div class="ubil">${s.b.map(b => `<button data-b="${b}"><img src="${bil[b]}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}</div></article>`;
+    vis.insertAdjacentHTML('beforeend', `${s.n ? `<details class="enote" open><summary>Underviserens noter</summary><p style="white-space:pre-line">${esc(s.n)}</p></details>` : ''}
+      <div class="uact"><button class="pill" id="uKort">Lav et kort ud fra ${pdf ? 'siden' : 'sliden'}</button></div>`);
+    $('#uN').textContent = `${ord} ${s.nr} af ${n}`;
+    $('#uP').disabled = i === 0; $('#uF').disabled = i === n - 1;
+    $$('#uTh button').forEach((b, j) => b.setAttribute('aria-current', j === i));
+    $('#uTh').children[i]?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    history.replaceState(null, '', `#filer/${f.id}/${s.nr}`);
+    $('#uBig') && ($('#uBig').onclick = () => storBil(bil[s.b[0]], `${ord} ${s.nr}`));
+    $$('[data-b]', vis).forEach(b => b.onclick = () => storBil(bil[b.dataset.b], s.t));
+    $('#uKort').onclick = () => kort(f, s);
+  }
+  const gå = d => { const j = i + d; if (j < 0 || j >= n) return; i = j; tegn(); };
+  $('#uP').onclick = () => gå(-1); $('#uF').onclick = () => gå(1);
+  $('#uTh').onclick = e => { const b = e.target.closest('[data-j]'); if (b) { i = +b.dataset.j; tegn(); } };
+  X.swipe(vis, gå);
+  const pil = e => { if (!vis.isConnected) return document.removeEventListener('keydown', pil); if ($('#acc') || !$('#lb').hidden || e.target.closest?.('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'ArrowLeft') gå(-1); if (e.key === 'ArrowRight') gå(1); };
+  document.addEventListener('keydown', pil);
+  const q = $('#uQ');
+  q.oninput = () => {
+    const v = q.value.trim().toLocaleLowerCase('da'), h = $('#uHits');
+    if (!v) { h.hidden = true; $('#uQn').textContent = ''; return; }
+    const hit = S.filter(s => [s.t, ...s.l, s.n].join(' ').toLocaleLowerCase('da').includes(v));
+    $('#uQn').textContent = `${hit.length} ${hit.length === 1 ? ord.toLowerCase() : pdf ? 'sider' : 'slides'}`;
+    h.hidden = false; h.innerHTML = hit.slice(0, 40).map(s => `<button data-nr="${s.nr}"><b>${s.nr}</b> ${esc(s.t || 'Uden titel')}</button>`).join('') || '<span class="mut">Ingen træf.</span>';
+  };
+  $('#uHits').onclick = e => { const b = e.target.closest('[data-nr]'); if (b) { i = +b.dataset.nr - 1; tegn(); $('.ustage').scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+  $('#uRen').onclick = async () => {
+    const nyt = (prompt('Dit eget navn til filen:', f.navn) || '').trim().slice(0, 120); if (!nyt || nyt === f.navn) return;
+    f.navn = nyt; await gem(f); await filIndlaes(); $('h1').textContent = nyt;
+  };
+  $('#uDel').onclick = async () => {
+    if (!confirm(`Slet «${f.navn}» fra denne enhed? Dine noter til filen bliver liggende under Noter.`)) return;
+    await fjern(f.id); await filIndlaes(); location.hash = '#filer';
+  };
+  tegn();
+}
+
+function storBil(src, t) {
+  const { d } = X.dialog(`<div class="ubig"><img src="${src}" alt="${esc(t)}"></div><div class="accr"><button class="btn" type="button" data-x>Luk</button></div>`, 'ustor');
+  d.querySelector('img').onclick = e => e.target.classList.toggle('z');
+}
+
+function kort(f, s) {
+  const { d, close } = X.dialog(`<form class="mform"><div class="eyebrow">Nyt kort fra ${esc(f.navn)}</div><h2>Lav et kort</h2>
+    <label>Spørgsmål<textarea name="q" rows="2" maxlength="500" autofocus>${esc(s.t ? s.t.replace(/[.:]$/, '') + '?' : '')}</textarea></label>
+    <label>Svar<textarea name="a" rows="3" maxlength="500">${esc(s.l.slice(0, 4).join('\n'))}</textarea></label>
+    <p class="mut small">Kortet kommer med i dine egne kort og i Dagens repetition. Emne: ${esc(f.navn)}.</p>
+    <div class="accr"><button class="btn acc">Gem kort</button><button class="btn" type="button" data-x>Annullér</button></div><p class="accm" role="status"></p></form>`);
+  const F = d.querySelector('form');
+  F.onsubmit = e => {
+    e.preventDefault(); const D = new FormData(F), q = String(D.get('q')).trim(), a = String(D.get('a')).trim();
+    if (!q || !a) { d.querySelector('.accm').textContent = 'Skriv både et spørgsmål og et svar.'; return; }
+    X.S.mine.push({ id: X.newId(), q, a, x: `${f.navn}, ${f.typ === 'pdf' ? 'side' : 'slide'} ${s.nr}`, e: f.navn.slice(0, 60) }); X.save(); close();
+    X.toast?.('Kortet er gemt under Egne kort.');
+  };
+}
