@@ -2,7 +2,7 @@
 // Netværket først: man får altid den nyeste version, når der er forbindelse,
 // og den sidst hentede version, når der ikke er. Kun filer fra Origo selv gemmes,
 // aldrig login eller fremgang (Supabase) og aldrig andre sider.
-const CACHE = 'origo-v5';
+const CACHE = 'origo-v6';
 const SKAL = [
   './', 'index.html', 'app.html', 'app.js', 'eksamen.js', 'viewer3d.js', 'config.js',
   'data/skulder.js', 'data/albue.js', 'data/hofte.js', 'data/fod.js', 'data/ryg.js',

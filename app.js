@@ -317,12 +317,12 @@ function velkomst(tving) {
   if (set && !tving) return;
   const { d, close } = dialog(`<div class="eyebrow">Velkommen til betaen</div><h2>Origo er dit øvebord til anatomi og fysiologi</h2>
     <ul>
-      <li><i>1</i><div><b>Lær</b><span>Ni kapitler med lektioner, plancher, figurer og 3D-modeller. I 3D kan du skrælle musklerne af lag for lag.</span></div></li>
-      <li><i>2</i><div><b>Øv</b><span>Dagens repetition giver dig de kort, du er tættest på at glemme. Find i 3D træner, hvor musklerne sidder.</span></div></li>
-      <li><i>3</i><div><b>Egne kort</b><span>Under Øv kan du skrive dine egne kort til alle fag, også mange på én gang.</span></div></li>
-      <li><i>4</i><div><b>Giv feedback</b><span>Knappen øverst på siden. Brug den, hver gang noget driller eller du savner noget.</span></div></li>
+      <li><i>1</i><div><b>Lær</b><span>Lektioner med plancher, figurer og 3D. I 3D kan du skrælle musklerne af lag for lag.</span></div></li>
+      <li><i>2</i><div><b>Øv</b><span>Dagens repetition giver dig de kort, du er ved at glemme. Find i 3D træner, hvor musklerne sidder.</span></div></li>
+      <li><i>3</i><div><b>Egne kort</b><span>Skriv dine egne kort til alle fag under Øv.</span></div></li>
+      <li><i>4</i><div><b>Giv feedback</b><span>Knappen øverst. Brug den, når noget driller eller mangler.</span></div></li>
     </ul>
-    <p class="mut">Alt virker uden profil. Opret en profil, hvis din fremgang skal følge med på telefon og computer.</p>
+    <p class="mut">Alt virker uden profil. Med en profil følger din fremgang med på alle dine enheder.</p>
     <div class="accr"><button class="btn acc" data-x autofocus>Kom i gang</button>${CFG.supabaseUrl && !CLOUD.user ? '<button class="btn" data-op>Opret profil</button>' : ''}</div>`, 'velk');
   try { localStorage.setItem('origo-velkommen', '1'); } catch (e) { }
   d.querySelector('[data-op]')?.addEventListener('click', () => { close(); konto('op'); });
