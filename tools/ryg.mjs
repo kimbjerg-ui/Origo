@@ -21,6 +21,7 @@ const M = [ // [regex, key] — Origos nøgler
   [/^Scalenus/, 'scal'],
 ];
 const CTX = /^(Diaphragm|External intercostal|Internal intercostal|Innermost intercostal|Levatores costarum|Pectoralis (major|minor)$|Serratus anterior|Subclavius|Subcostales|Transversus thoracis|Iliacus|Psoas|Pyramidalis|Semispinalis|Serratus posterior|Interspinales|Intertransversarii|Anterior cervical intertransversarii|Intertransverse lig)/;
+const LAT = {"Diaphragm": "Diaphragma", "External intercostal muscles": "Mm. intercostales externi", "Internal intercostal muscles": "Mm. intercostales interni", "Innermost intercostal muscles": "Mm. intercostales intimi", "Levatores costarum breves": "Mm. levatores costarum breves", "Levatores costarum longi": "Mm. levatores costarum longi", "Pectoralis major": "M. pectoralis major", "Pectoralis minor": "M. pectoralis minor", "Serratus anterior muscle": "M. serratus anterior", "Subclavius muscle": "M. subclavius", "Subcostales": "Mm. subcostales", "Transversus thoracis muscle": "M. transversus thoracis", "Iliacus muscle": "M. iliacus", "Psoas major": "M. psoas major", "Psoas minor": "M. psoas minor", "Pyramidalis muscle": "M. pyramidalis", "Semispinalis cervicis muscle": "M. semispinalis cervicis", "Semispinalis thoracis muscle": "M. semispinalis thoracis", "Serratus posterior inferior muscle": "M. serratus posterior inferior", "Serratus posterior superior muscle": "M. serratus posterior superior", "Interspinales cervicis muscles": "Mm. interspinales cervicis", "Interspinales lumborum muscles": "Mm. interspinales lumborum", "Interspinales thoracis muscles": "Mm. interspinales thoracis", "Intertransversarii laterales lumborum": "Mm. intertransversarii laterales lumborum", "Anterior cervical intertransversarii": "Mm. intertransversarii anteriores cervicis", "Intertransverse lig. / Posterior cervical intertransversarii": "Mm. intertransversarii posteriores cervicis"};
 const BONE = [[/^(Atlas|Axis|Cervical vertebra)/, 'b_vertebraecervicales'], [/^Thoracic vertebra/, 'b_vertebraethoracicae'], [/^Lumbar vertebra/, 'b_vertebraelumbales'],
   [/^(Sacrum|Coccyx)/, 'b_ossacrum'], [/^Hip bone/, 'b_oscoxae'], [/^Rib /, 'b_costae'], [/^(Body of sternum|Manubrium of sternum|Xiphoid process)/, 'b_sternum'],
   [/^Clavicle/, 'b_clavicula'], [/^Scapula/, 'b_scapula']];
@@ -39,7 +40,7 @@ function tagThorax(node, group) {
     return { k: '', t: 'l', l: n };
   }
   const m = M.find(([re]) => re.test(n)); if (m) return { k: m[1], t: 'm', l: n };
-  if (CTX.test(n)) return { k: '', t: 'x', l: n };
+  if (CTX.test(n)) return { k: '', t: 'x', l: LAT[n] || n };
   return null;
 }
 const ZMAP = { 'ta2-2156.r': ['scm', 'Sternocleidomastoid muscle'], 'ta2-2148.r': ['longcol', 'Longus colli'], 'ta2-2149.r': ['longcol', 'Longus capitis'],

@@ -78,7 +78,7 @@ export async function mount(el, opts) {
   const k1 = new T.DirectionalLight(0xffffff, 1.6); k1.position.set(-2, 3, 4); scene.add(k1);
   const k2 = new T.DirectionalLight(0xffe2c4, 0.7); k2.position.set(3, 1, -4); scene.add(k2);
 
-  const st = { fokus: new Set(opts.fokus || []), skjul: new Set(opts.skjul || []), sel: null, hov: null, wrong: null, only: false, lag: new Set() };
+  const st = { fokus: new Set(opts.fokus || []), skjul: new Set(opts.skjul || []), sel: null, hov: null, wrong: null, only: false, lag: new Set(), skraellet: [] };
   const vis = new Set(opts.vis), meshes = [], byKey = {};
   const anyMus = [...vis].some(k => !k.startsWith('b_')), anyBone = [...vis].some(k => k.startsWith('b_'));
   for (const p of PARTS) {
@@ -110,7 +110,7 @@ export async function mount(el, opts) {
       const { key: k, kind, layer, tendon } = m.userData, bone = isBone(k);
       const sel = k === st.sel, wrong = k === st.wrong, fok = st.fokus.has(k);
       const lagOn = !layer || st.lag.has(layer);
-      m.visible = lagOn && !st.skjul.has(k) && (!st.only || bone || sel || wrong || (layer && st.lag.has(layer)));
+      m.visible = lagOn && !st.skjul.has(k) && !m.userData.skraellet && (!st.only || bone || sel || wrong || (layer && st.lag.has(layer)));
       let base = layer ? COL[kind] : kind === 'c' ? COL.c : bone ? COL.bone : tendon ? COL.tendon : COL.mus;
       let c = sel ? COL.sel : wrong ? COL.wrong : fok && !bone && !layer ? (tendon ? 0xf0d2c4 : COL.fokus) : base;
       if (bone && st.fokus.has(k) && !st.sel) c = 0xf6ecd2;
@@ -163,6 +163,35 @@ export async function mount(el, opts) {
 
   let alive = true;
 
+  // Skræl et lag: tegn scenen én gang i et lille, usynligt billede, hvor hver struktur har sin egen farvekode,
+  // og fjern de muskler, der kan ses fra den nuværende vinkel. Knogler, brusk og lag (nerver, kar, ledbånd) bliver.
+  const kanSkraelles = m => { const { key: k, kind, layer } = m.userData; return !layer && !isBone(k) && kind !== 'c' && kind !== 'b'; };
+  // tegner de viste strukturer med farvekoder og tæller pixels pr. struktur (alene = kun den ene struktur tegnes)
+  function taeller(alene) {
+    const W = 200, H = Math.max(48, Math.round(W / camera.aspect)), rt = new T.WebGLRenderTarget(W, H);
+    const gemt = meshes.map(m => [m, m.material, m.visible]), byId = [null];
+    for (const m of meshes) {
+      if (!m.visible || m.userData.layer || m.userData.kind === 'f' || (alene && m !== alene)) { m.visible = false; continue; }
+      const id = byId.push(m) - 1;
+      m.material = new T.MeshBasicMaterial({ side: T.DoubleSide });
+      m.material.color.setRGB((id & 255) / 255, ((id >> 8) & 255) / 255, 0, T.LinearSRGBColorSpace);
+    }
+    renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
+    const px = new Uint8Array(W * H * 4); renderer.readRenderTargetPixels(rt, 0, 0, W, H, px);
+    renderer.setRenderTarget(null); rt.dispose();
+    for (const [m, mat, v] of gemt) { if (m.material !== mat) m.material.dispose(); m.material = mat; m.visible = v; }
+    const n = new Map();
+    for (let i = 0; i < px.length; i += 4) { if (!px[i + 3]) continue; const m = byId[px[i] | (px[i + 1] << 8)]; if (m) n.set(m, (n.get(m) || 0) + 1); }
+    return [n, W * H];
+  }
+  // det øverste lag: muskler, hvor mindst 40 % af det, man ville se af dem, faktisk ligger øverst
+  function synlige() {
+    const [n, tot] = taeller(), kand = [...n].filter(([m, c]) => kanSkraelles(m) && c >= Math.max(6, tot * 0.001));
+    const frac = kand.map(([m, c]) => [m, c / Math.max(c, taeller(m)[0].get(m) || 1)]);
+    const lag = frac.filter(([, f]) => f >= 0.4).map(([m]) => m);
+    return lag.length ? lag : frac.length ? [frac.sort((a, b) => b[1] - a[1])[0][0]] : [];
+  }
+
   const api = {
     quiz: false,
     select(k, zoom) { st.sel = k; st.wrong = null; paint(); if (k && zoom) frame([k]); },
@@ -171,7 +200,16 @@ export async function mount(el, opts) {
     toggleHidden(k) { st.skjul.has(k) ? st.skjul.delete(k) : st.skjul.add(k); paint(); return !st.skjul.has(k); },
     only(v) { st.only = v; paint(); },
     view(v) { frame(st.sel ? [st.sel] : (opts.frameKeys || opts.fokus), v); },
-    reset() { st.sel = null; st.wrong = null; paint(); frame(opts.frameKeys || opts.fokus, opts.view || 'front'); },
+    reset() { st.sel = null; st.wrong = null; st.skraellet.flat().forEach(m => m.userData.skraellet = false); st.skraellet = []; paint(); frame(opts.frameKeys || opts.fokus, opts.view || 'front'); },
+    // returnerer navnene på de muskler, der blev fjernet (tom liste: intet mere at skrælle fra denne vinkel)
+    skrael() {
+      const lag = synlige(); if (!lag.length) return [];
+      lag.forEach(m => m.userData.skraellet = true); st.skraellet.push(lag);
+      if (st.sel && lag.some(m => m.userData.key === st.sel)) st.sel = null;
+      paint(); return [...new Set(lag.map(m => labelOf(m.userData.key)))];
+    },
+    laegTilbage() { const lag = st.skraellet.pop(); if (lag) { lag.forEach(m => m.userData.skraellet = false); paint(); } return st.skraellet.length; },
+    antalLag() { return st.skraellet.length; },
     keys() { return Object.keys(byKey).filter(k => !k.includes(':')); },
     layer(name, on) { on ? st.lag.add(name) : st.lag.delete(name); paint(); return on; },
     layers() { return [...new Set(meshes.map(m => m.userData.layer).filter(Boolean))]; },
