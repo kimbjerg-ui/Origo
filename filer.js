@@ -286,15 +286,15 @@ async function viser(id, nr) {
     $$('#uTh button').forEach((b, j) => b.setAttribute('aria-current', j === i));
     $('#uTh').children[i]?.scrollIntoView({ block: 'nearest', inline: 'center' });
     history.replaceState(null, '', `#filer/${f.id}/${s.nr}`);
-    $('#uBig') && ($('#uBig').onclick = () => storBil(bil[s.b[0]], `${ord} ${s.nr}`));
-    $$('[data-b]', vis).forEach(b => b.onclick = () => storBil(bil[b.dataset.b], s.t));
+    $('#uBig') && ($('#uBig').onclick = () => storBil(S.map(x => ({ src: bil[x.b[0]], t: `${ord} ${x.nr} af ${n}` })), i, j => { i = j; tegn(); }));
+    $$('[data-b]', vis).forEach((b, k) => b.onclick = () => storBil(s.b.map((x, m) => ({ src: bil[x], t: `${s.t || ord + ' ' + s.nr} · billede ${m + 1} af ${s.b.length}` })), k));
     $('#uKort').onclick = () => kort(f, s);
   }
   const gå = d => { const j = i + d; if (j < 0 || j >= n) return; i = j; tegn(); };
   $('#uP').onclick = () => gå(-1); $('#uF').onclick = () => gå(1);
   $('#uTh').onclick = e => { const b = e.target.closest('[data-j]'); if (b) { i = +b.dataset.j; tegn(); } };
   X.swipe(vis, gå);
-  const pil = e => { if (!vis.isConnected) return document.removeEventListener('keydown', pil); if ($('#acc') || !$('#lb').hidden || e.target.closest?.('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'ArrowLeft') gå(-1); if (e.key === 'ArrowRight') gå(1); };
+  const pil = e => { if (!vis.isConnected) return document.removeEventListener('keydown', pil); if ($('#acc') || !$('#lb').hidden || e.target.closest?.('textarea, select, input:not([type=file])') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'ArrowLeft') gå(-1); if (e.key === 'ArrowRight') gå(1); };
   document.addEventListener('keydown', pil);
   const q = $('#uQ');
   q.oninput = () => {
@@ -315,11 +315,23 @@ async function viser(id, nr) {
     await fjern(f.id); await filIndlaes(); location.hash = '#filer';
   };
   tegn();
+  // Flyt fokus væk fra upload-feltet, så piletasterne går til filen med det samme.
+  if (!document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected || document.activeElement.type === 'file') { $('.ustage').tabIndex = -1; $('.ustage').focus({ preventScroll: true }); }
 }
 
-function storBil(src, t) {
-  const { d } = X.dialog(`<div class="ubig"><img src="${src}" alt="${esc(t)}"></div><div class="accr"><button class="btn" type="button" data-x>Luk</button></div>`, 'ustor');
-  d.querySelector('img').onclick = e => e.target.classList.toggle('z');
+// Fuld størrelse: bladr med piletaster, knapper eller swipe. Ved zoom kan man panorere uden at bladre.
+function storBil(liste, i, paa) {
+  const { d, close } = X.dialog(`<div class="ubig"><img alt=""></div><div class="accr ubnav"><button class="btn" type="button" id="bP" aria-label="Forrige">‹</button><span id="bN" aria-live="polite"></span><button class="btn" type="button" id="bF" aria-label="Næste">›</button><button class="btn" type="button" data-x>Luk</button></div>`, 'ustor');
+  const img = d.querySelector('.ubig img'), en = liste.length < 2;
+  const vis = () => { img.src = liste[i].src; img.alt = liste[i].t; img.classList.remove('z'); $('#bN', d).textContent = liste[i].t; $('#bP', d).disabled = i === 0; $('#bF', d).disabled = i === liste.length - 1; paa?.(i); };
+  const gå = r => { const j = i + r; if (j < 0 || j >= liste.length) return; i = j; vis(); };
+  $('#bP', d).hidden = $('#bF', d).hidden = en;
+  $('#bP', d).onclick = () => gå(-1); $('#bF', d).onclick = () => gå(1);
+  img.onclick = () => img.classList.toggle('z');
+  X.swipe(d.querySelector('.ubig'), r => { if (!img.classList.contains('z')) gå(r); });
+  const pil = e => { if (!d.isConnected) return document.removeEventListener('keydown', pil, true); if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); gå(e.key === 'ArrowLeft' ? -1 : 1); } };
+  document.addEventListener('keydown', pil, true);
+  vis(); $('#bF', d).hidden || en ? d.querySelector('[data-x]').focus() : $('#bF', d).focus();
 }
 
 function kort(f, s) {
