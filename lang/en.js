@@ -206,6 +206,13 @@ export const EXACT = {
   'Filen kunne ikke slettes fra profilen lige nu. Prøv igen, når du har forbindelse.': 'The file could not be deleted from your profile right now. Try again when you are online.',
   'Lav et kort': 'Make a card', 'Kortet er gemt under Egne kort.': 'The card is saved under My cards.', 'Lav et kort ud fra sliden': 'Make a card from the slide', 'Lav et kort ud fra siden': 'Make a card from the page',
   'Slet fra enheden': 'Delete from the device', 'PowerPoint': 'PowerPoint', 'PDF': 'PDF',
+  'Lav kort med AI': 'Make cards with AI', 'Lav kort': 'Make cards', 'AI-kort kræver en profil': 'AI cards need a profile',
+  'Flashcard': 'Flashcard', 'Rigtigt svar': 'Correct answer', 'Gem kort': 'Save cards', 'Find i 3D, når en muskel findes i Origos 3D-modeller': 'Find in 3D, when a muscle exists in Origo\'s 3D models',
+  'Quiz med fire svarmuligheder': 'Quiz with four options', 'Flashcards': 'Flashcards', '(op til 12)': '(up to 12)', '(op til 6)': '(up to 6)',
+  'Vælg mindst flashcards eller quiz.': 'Choose at least flashcards or quiz.', 'Origo læser forelæsningen … Det tager typisk 10–30 sekunder.': 'Origo is reading the lecture … This usually takes 10–30 seconds.',
+  'AI-kortene kunne ikke laves lige nu. Prøv igen om lidt.': 'The AI cards could not be made right now. Try again in a moment.',
+  'Du har brugt dine 10 AI-forelæsninger i denne måned. Du kan lave flere igen den 1.': 'You have used your 10 AI lectures this month. You can make more on the 1st.',
+  'Ret det, der skal rettes, og fjern fluebenet ved dem, du ikke vil have.': 'Fix what needs fixing, and untick the ones you do not want.',
   // bones in 3D
   'Brysthvirvler': 'Thoracic vertebrae', 'Halshvirvler': 'Cervical vertebrae', 'Lændehvirvler': 'Lumbar vertebrae', 'Kraveben': 'Clavicle', 'Skulderblad': 'Shoulder blade', 'Korsben': 'Sacrum',
   'Hofteben': 'Hip bone', 'Tåknogler': 'Toe bones', 'Overarmsknogle': 'Upper arm bone', 'Spoleben': 'Radius', 'Albueben': 'Ulna', 'Håndrodsknogler': 'Carpal bones', 'Fingerknogler': 'Finger bones',
@@ -257,5 +264,7 @@ export const PATTERNS = [
   ['Bedste score i del 1: {#} af {#}', 'Best score in part 1: {#} of {#}'], ['Region {*}: {*}', 'Region {*}: {*}'], ['Spørgsmål {#}: {*}', 'Question {#}: {*}'], ['{#} min', '{#} min'],
   ['ca. {*} MJ/døgn', 'about {*} MJ/day'], ['ca. {*} MJ/døgn ({*} kcal)', 'about {*} MJ/day ({*} kcal)'], ['{*} kJ/døgn', '{*} kJ/day'], ['{*} mmHg i gennemsnit', '{*} mmHg on average'],
   ['{*} ml O₂/100 ml (mætning {*} %)', '{*} ml O₂/100 ml (saturation {*} %)'], ['{*} ml O₂/100 ml ved PO₂ {*} kPa', '{*} ml O₂/100 ml at PO₂ {*} kPa'],
+  ['{#} kortforslag', '{#} card suggestions'], ['Gem {#} kort', 'Save {#} cards'], ['Hvor sidder {*}? Peg på den, og vend kortet.', 'Where is {*}? Point to it, then flip the card.'],
+  ['{#} kort er gemt under Egne kort og kommer med i Dagens repetition.', "{#} cards saved under My cards and added to Today's review."],
   ['Hvad vil du lære i dag?', 'What do you want to learn today?']
 ];
