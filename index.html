@@ -30,6 +30,8 @@ h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0;line-height:1.06;text
 .la{font-family:var(--serif);font-style:italic}
 header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:66px}
+.tnav{display:flex;gap:22px;margin-left:auto}.tnav a{color:var(--ink2);text-decoration:none;font-size:15px}.tnav a:hover{color:var(--ink)}
+@media (max-width:760px){.tnav{display:none}}
 .logo{font:600 24px var(--serif);color:var(--ink);text-decoration:none}.logo b{color:var(--acc)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;border:1px solid var(--line);background:var(--s1);color:var(--ink);font:500 16px var(--sans);text-decoration:none;cursor:pointer}
 .btn:hover{border-color:var(--mut)}
@@ -37,7 +39,7 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90
 .btn.acc:hover{filter:brightness(1.06)}
 .btn.sm{min-height:40px;padding:0 16px;font-size:15px}
 /* hero */
-.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;padding:72px 0 64px}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;padding-top:72px;padding-bottom:64px}
 .kick{font:500 14px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin:0 0 18px}
 .hero h1{font-size:clamp(44px,7vw,80px);letter-spacing:-.02em}
 .hero h1 em{font-weight:400;color:var(--ink2)}
@@ -75,6 +77,26 @@ input:focus,select:focus{border-color:var(--acc);outline:none}
 .chk{display:flex;gap:10px;align-items:flex-start;font-size:14px}.chk input{min-height:auto;margin-top:4px;accent-color:var(--acc)}
 .msg{min-height:1.4em;margin:0;font-size:15px}.msg.fejl{color:var(--warn)}.msg.ok{color:var(--acc)}
 footer{border-top:1px solid var(--line);padding:32px 0 48px;font-size:14px;color:var(--mut)}
+/* funktioner med skærmbilleder */
+.feat{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.fcard{margin:0;background:var(--s1);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.fcard img{display:block;width:100%;height:auto;aspect-ratio:480/700;object-fit:cover;object-position:top;border-bottom:1px solid var(--line)}
+.fcard figcaption{padding:18px 18px 20px}.fcard h3{font-size:21px;margin-bottom:8px}.fcard p{margin:0;color:var(--ink2);font-size:15.5px}
+.minis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:22px}
+.minis div{display:flex;flex-direction:column;gap:4px;padding:16px 18px;border-left:2px solid var(--acc)}.minis span{color:var(--ink2);font-size:15px}
+/* kom i gang */
+.go{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:g}
+.go li{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:6px}
+.go li::before{counter-increment:g;content:counter(g);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--acc);color:var(--on-acc);font:600 15px var(--sans);margin-bottom:6px}
+.go b{font:600 19px var(--serif)}.go span{color:var(--ink2);font-size:15.5px}
+/* spørgsmål */
+.faq{display:grid;gap:10px;max-width:820px}
+.faq details{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:0 22px}
+.faq summary{cursor:pointer;list-style:none;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:16px;font-weight:500}
+.faq summary::-webkit-details-marker{display:none}.faq summary::after{content:'+';font:400 26px var(--sans);color:var(--acc)}.faq details[open] summary::after{content:'−'}
+.faq p{margin:0 0 20px;color:var(--ink2)}
+@media (max-width:900px){.feat,.minis{grid-template-columns:1fr 1fr}.go{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.feat{grid-template-columns:1fr}.fcard img{aspect-ratio:480/560}.minis,.go{grid-template-columns:1fr}}
 @media (max-width:900px){.hero,.beta{grid-template-columns:1fr}.hero{padding-top:44px}.steps{grid-template-columns:1fr 1fr}.inst,.two{grid-template-columns:1fr}.plate{max-width:440px}}
 @media (max-width:520px){.steps{grid-template-columns:1fr}.top .btn{display:none}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -83,6 +105,7 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;font-size:14px;color
 <body id="top">
 <header><div class="wrap top">
   <a class="logo" href="#top">Origo<b>.</b></a>
+  <nav class="tnav"><a href="#kan">Det kan Origo</a><a href="#start">Kom i gang</a><a href="#faq">Spørgsmål</a></nav>
   <a class="btn acc sm" href="app.html#hjem">Åbn Origo</a>
 </div></header>
 
@@ -91,7 +114,7 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;font-size:14px;color
   <div>
     <p class="kick">Gratis beta · for sundhedsstuderende</p>
     <h1>Anatomi, du <em class="la">kan</em> huske.</h1>
-    <p class="lead">Origo er et øvebord til eksamen. Lektioner med de klassiske plancher, 3D-modeller du kan dreje, og repetition der finder dine huller, før eksaminatoren gør.</p>
+    <p class="lead">Origo er et øvebord til eksamen. Lektioner med de klassiske plancher, 3D-modeller du kan dreje og skrælle lag af, og repetition der finder dine huller, før eksaminatoren gør. Læg dine underviseres slides ind, og søg i det hele på én gang.</p>
     <div class="cta">
       <a class="btn acc" href="app.html#hjem">Åbn Origo</a>
       <a class="btn" href="#installer">Installér som app</a>
@@ -105,12 +128,33 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;font-size:14px;color
   </figure>
 </div>
 
+<section id="kan"><div class="wrap">
+  <h2>Det kan Origo</h2>
+  <p class="sub">Alt det, du ellers skal lede efter i bogen, i dine slides og i dine noter, samlet ét sted og bygget til at blive husket.</p>
+  <div class="feat">
+    <figure class="fcard"><img src="img/skaerm/lektion.webp" alt="Lektion om rotatorcuffen med en planche fra Gray's Anatomy" width="480" height="886" loading="lazy">
+      <figcaption><h3>Korte lektioner med plancher</h3><p>Ni kapitler fra bevægelser og planer til kredsløb under arbejde. Swipe gennem plancherne, læs klinikken, og tag testen til sidst.</p></figcaption></figure>
+    <figure class="fcard"><img src="img/skaerm/3d.webp" alt="3D-model af skulderen, hvor en muskel er markeret" width="480" height="886" loading="lazy">
+      <figcaption><h3>3D, du kan skrælle</h3><p>Drej skulder, arm, ben og ryg. Tryk på en muskel for at se navnet, og skræl de yderste lag af for at komme ind til de dybe.</p></figcaption></figure>
+    <figure class="fcard"><img src="img/skaerm/filer.webp" alt="En underviser-PowerPoint åbnet i Origo med punkter og underviserens noter" width="480" height="886" loading="lazy">
+      <figcaption><h3>Dine egne slides og noter</h3><p>Læg underviserens PowerPoint eller PDF ind. Bladr med swipe eller piletaster, skriv noter, og lav et kort ud fra en slide med ét tryk.</p></figcaption></figure>
+    <figure class="fcard"><img src="img/skaerm/sog.webp" alt="Søgning på supraspinatus med træf i muskler, egne filer og lektioner" width="480" height="886" loading="lazy">
+      <figcaption><h3>Søg i det hele</h3><p>Ét søgefelt finder muskler, nerver, lektioner, eksamensstof og dit eget materiale. Danske ord finder også de latinske.</p></figcaption></figure>
+  </div>
+  <div class="minis">
+    <div><b>Dagens repetition</b><span>Kort, der kommer igen, lige før du glemmer dem.</span></div>
+    <div><b>Eksamenstræning</b><span>Modelbesvarelser, stikord og mundtlig træning på tid.</span></div>
+    <div><b>Følger dig</b><span>Med en gratis profil er fremgang, noter og slides med på alle dine enheder.</span></div>
+    <div><b>Virker uden net</b><span>Installeret kan Origo åbne i toget, også uden forbindelse.</span></div>
+  </div>
+</div></section>
+
 <section id="saadan"><div class="wrap">
   <h2>Sådan virker Origo</h2>
-  <p class="sub">Jo mere du træner, jo bedre rammer Origo dine huller. Trin 3 og 4 kører i ring, indtil du kan det.</p>
+  <p class="sub">Jo mere du fodrer og træner, jo bedre rammer Origo dine huller. Trin 3 og 4 kører i ring, indtil du kan det.</p>
   <div class="steps">
-    <div class="step"><h3>Du fodrer den</h3><p>Slides, noter og fotos af bogsider fra dit eget hold.</p><span class="soon">På vej</span></div>
-    <div class="step"><h3>Origo forstår</h3><p>Finder begreberne: muskler, sygdomme, lægemidler og processer.</p><span class="soon">På vej</span></div>
+    <div class="step now"><h3>Du fodrer den</h3><p>Dine underviseres PowerPoints og PDF'er og dine egne noter. Origo gør det hele søgbart.</p></div>
+    <div class="step"><h3>Origo forstår</h3><p>Du laver allerede kort med ét tryk fra en slide. Snart finder Origo selv begreberne og laver kortene for dig.</p><span class="soon">Delvist på vej</span></div>
     <div class="step now"><h3>Du træner</h3><p>Lektioner, kort, tests og eksamenstræning. Med holdkoden får du holdets eget forelæsningsmateriale.</p></div>
     <div class="step now"><h3>Origo lærer dig</h3><p>Holder styr på, hvad du blander sammen og glemmer, og giver dig det igen, før det forsvinder.</p></div>
   </div>
@@ -122,12 +166,14 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;font-size:14px;color
   <div class="two">
     <div class="card now"><h3>I betaen nu</h3><ul>
       <li>Ni kapitler fra bevægelser og planer over skulder, hofte og fod til kredsløb og fysiologi under arbejde</li>
-      <li>Plancher, 3D-modeller af arm, ben og skelet</li>
+      <li>Plancher og 3D-modeller af arm, ben, ryg og skelet, med lag du kan skrælle af</li>
+      <li>Læg dine egne PowerPoints og PDF'er ind, og lav kort ud fra dem</li>
+      <li>Noter til hver lektion, egne lektioner og søgning i det hele</li>
       <li>Repetition, tests og eksamenstræning</li>
-      <li>Valgfri profil, så din fremgang følger med på tværs af enheder</li>
+      <li>Valgfri profil, så fremgang, noter og slides følger med på alle dine enheder</li>
     </ul></div>
     <div class="card"><h3>På vej</h3><ul>
-      <li>Upload dit eget materiale og få flashcards og eksamensspørgsmål</li>
+      <li>Origo laver selv flashcards og eksamensspørgsmål ud fra dit materiale</li>
       <li>Flere fag: fysiologi, sygdomslære, farmakologi og kliniske cases</li>
       <li>Flere uddannelser: sygeplejerske, ergoterapeut, radiograf og flere</li>
       <li>Baner, boss-kampe og holddyst</li>
@@ -144,6 +190,31 @@ footer{border-top:1px solid var(--line);padding:32px 0 48px;font-size:14px;color
     <div class="card"><h3>Computer: Chrome eller Edge</h3><p>Åbn Origo, og klik på installér-ikonet yderst til højre i adresselinjen. Eller brug knappen ovenfor, når den vises.</p></div>
     <div class="card"><h3>Mac: Safari</h3><p>Åbn Origo, vælg <b>Arkiv</b> i menulinjen og derefter <b>Føj til Dock</b>.</p></div>
     <div class="card"><h3>iPhone og Android</h3><p>iPhone: tryk på Del-knappen og vælg <b>Føj til hjemmeskærm</b>. Android: åbn menuen i Chrome og vælg <b>Installér app</b>.</p></div>
+  </div>
+</div></section>
+
+<section id="start"><div class="wrap">
+  <h2>Kom i gang på fem minutter</h2>
+  <p class="sub">Sådan får du mest ud af de to ugers beta.</p>
+  <ol class="go">
+    <li><b>Installér Origo</b><span>Læg den på telefonen og computeren, så den åbner som en app. Se hvordan <a href="#installer">ovenfor</a>.</span></li>
+    <li><b>Opret en gratis profil</b><span>Tryk på «Log ind» øverst i appen. Så følger fremgang, noter og slides med på alle dine enheder. Det er valgfrit.</span></li>
+    <li><b>Sæt din eksamensdato</b><span>På forsiden af appen. Så tæller Origo ned og ved, hvor travlt du har.</span></li>
+    <li><b>Læg en forelæsning ind</b><span>Under <b>Mit stof → Slides og PDF</b>. Vælg underviserens PowerPoint eller PDF, og lav et par kort ud fra den.</span></li>
+    <li><b>Tag Dagens repetition hver dag</b><span>Fem minutter er nok. Origo spørger oftere om det, du glemmer.</span></li>
+    <li><b>Sig til, hvad der driller</b><span>Tryk på «Giv feedback» øverst i appen. Siden, du står på, sendes med, så fejlen er let at finde.</span></li>
+  </ol>
+</div></section>
+
+<section id="faq"><div class="wrap">
+  <h2>Spørgsmål og svar</h2>
+  <div class="faq">
+    <details><summary>Koster Origo noget?</summary><p>Nej, ikke i betaen. Senere kommer der en betalt udgave med mere indhold, men betatestere får besked i god tid og et særligt tilbud.</p></details>
+    <details><summary>Hvilke filer kan jeg lægge ind?</summary><p>PowerPoint (.pptx) og PDF. Fra Keynote og Google Slides kan du eksportere som PDF eller PowerPoint. Gamle .ppt-filer skal gemmes som .pptx først. Scannede PDF'er kan ses, men ikke søges i.</p></details>
+    <details><summary>Hvem kan se mine slides og noter?</summary><p>Kun dig. Filerne gemmes på din enhed. Er du logget ind, gemmes teksten fra dem også på din profil i EU, så du har den på alle dine enheder. Billederne bliver på enheden. Intet deles med andre. Læg kun materiale ind, du selv har adgang til gennem din uddannelse.</p></details>
+    <details><summary>Hvor meget kan jeg lægge ind?</summary><p>På din profil er der plads til 25 MB tekst. Det svarer til flere hundrede forelæsninger. På selve enheden afhænger det af, hvor meget plads browseren giver.</p></details>
+    <details><summary>Jeg går ikke på fysioterapi. Kan jeg bruge Origo?</summary><p>Ja. Anatomi og fysiologi er fælles for de fleste sundhedsuddannelser, og dine egne slides og noter virker uanset fag. Skriv i feedbacken, hvilke fag du mangler, så rykker de op i køen.</p></details>
+    <details><summary>Origo opfører sig mærkeligt efter en opdatering</summary><p>Genindlæs siden én gang. Har du installeret appen, så luk den helt og åbn den igen. Hjælper det ikke, så tryk på «Giv feedback» og skriv, hvad der sker.</p></details>
   </div>
 </div></section>
 
