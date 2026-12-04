@@ -1,7 +1,7 @@
-import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=13';
+import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=14';
 import { mount } from './viewer3d.js';
 import { eksamen } from './eksamen.js';
-import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=13';
+import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=14';
 startSprog();
 {
 const OB = window.OB;
@@ -143,7 +143,7 @@ function privatliv() {
   <p class="lead">Kort sagt: du kan bruge alt uden profil. Opretter du en profil, gemmer vi kun det, der skal til for at din fremgang følger dig.</p>
   <h2>Uden profil</h2><p>Din fremgang (færdige lektioner, quizsvar, repetitionskort, dine egne kort, XP, eksamensdato og en evt. holdkode) gemmes kun i din egen browser. Intet sendes til os.</p>
   <h2>Med profil</h2><p>Vi gemmer din e-mail, en krypteret version af din adgangskode og din fremgang. Data ligger hos Supabase på servere i EU. Vi bruger dem kun til at vise dig din egen fremgang: de sælges ikke, deles ikke og bruges ikke til reklame. Andre brugere kan ikke se dine data.</p>
-  <h2>Dine egne filer</h2><p>PowerPoints og PDF'er, du lægger ind under Mit stof, læses i din browser og gemmes på den enhed, du bruger. Er du logget ind, gemmes teksten fra filerne (ikke billederne) også på din profil hos Supabase i EU, så du har den på alle dine enheder. Kun du kan se dine filer, de deles aldrig med andre, og du kan slette dem når som helst. Læg kun materiale ind, du selv har adgang til gennem din uddannelse, og del det ikke videre.</p><h2>Cookies og sporing</h2><p>Origo bruger ingen reklame- eller statistikcookies. Når du er logget ind, gemmer browseren en login-nøgle, så du ikke skal logge ind hver gang.</p>
+  <h2>Dine egne filer</h2><p>PowerPoints og PDF'er, du lægger ind under Mit stof, læses i din browser og gemmes på den enhed, du bruger. Er du logget ind, gemmes teksten fra filerne (ikke billederne) også på din profil hos Supabase i EU, så du har den på alle dine enheder. Kun du kan se dine filer, de deles aldrig med andre, og du kan slette dem når som helst. Bruger du «Lav kort med AI», sendes teksten fra den valgte fil (aldrig billederne) til Claude fra Anthropic, som laver kortforslagene. Teksten bruges kun til det. Læg kun materiale ind, du selv har adgang til gennem din uddannelse, og del det ikke videre.</p><h2>Cookies og sporing</h2><p>Origo bruger ingen reklame- eller statistikcookies. Når du er logget ind, gemmer browseren en login-nøgle, så du ikke skal logge ind hver gang.</p>
   <h2>Dine rettigheder</h2><p>Du kan til enhver tid slette din profil og al gemt fremgang: tryk på profilknappen øverst og vælg «Slet min profil». Spørgsmål kan sendes til Kim Bjerg, der står bag Origo.</p>
   <p class="mut">Plancher og 3D-modeller er under åbne licenser, se bunden af siden. Forelæsningsmaterialet er holdets og er låst med en holdkode.</p></article>`;
 }
@@ -182,7 +182,26 @@ const CARD = Object.fromEntries(CARDS.map(c => [c.id, c]));
 const INT = [0, 1, 2, 4, 8, 16];
 const inScope = (c, sc) => sc === 'alt' || c.kaps.includes(sc);
 // Egne kort: brugerens egne spørgsmål og svar. Gemmes i S.mine og følger med profilen. Øves som vendekort, man selv bedømmer.
-const myCards = () => (S.mine || []).map(m => ({ id: m.id, kaps: ['egne'], q: esc(m.q), a: m.a, x: m.x || '', emne: m.e || '', self: true }));
+// AI-kort kan være quiz (t: 'quiz', d: forkerte svar), Find i 3D (t: '3d', m3: muskel) og have en planche fra Origo (pl).
+const myCards = () => (S.mine || []).map(m => m.t === 'quiz' && (m.d || []).length >= 3
+  ? { id: m.id, kaps: ['egne'], q: esc(m.q), a: m.a, d: m.d, x: m.x || '', emne: m.e || '', pl: m.pl, mine: true }
+  : { id: m.id, kaps: ['egne'], q: m.t === '3d' ? `Hvor sidder <i class="la">${esc(m.q)}</i>? Peg på den, og vend kortet.` : esc(m.q), a: m.a, x: m.x || '', emne: m.e || '', self: true, pl: m.pl, m3: m.m3 });
+// Begreber fra en forelæsning (fx "M. supraspinatus") kobles til Origos egne muskler, nerver, plancher og 3D.
+const normNavn = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)/g, ' ').replace(/^\s*(mm?|musculus|musculi|nn?|nervus|nervi)\.?\s+/, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+let NAVNEREG = null;
+function findBegreb(term) {
+  NAVNEREG ||= [...Object.entries(OB.MUSKLER).map(([k, m]) => [normNavn(m.n), { m: k }]), ...Object.entries(OB.NERVER).map(([k, n]) => [normNavn(n.n), { n: k }])].filter(([n]) => n);
+  const t = normNavn(term); if (t.length < 3) return null;
+  return (NAVNEREG.find(([n]) => n === t) || NAVNEREG.find(([n]) => n.startsWith(t + ' ') || t.startsWith(n + ' ')) || [])[1] || null;
+}
+const has3d = k => KAPS.some(K => K.r3d && K.r3d.includes(k));
+const planteFor = k => Object.entries(OB.PL_M || {}).find(([id, ms]) => ms.includes(k) && OB.PLANCHER[id])?.[0];
+async function vis3d(el, k) {
+  const K = KAP[kapsOf(k).filter(c => KAP[c].r3d && KAP[c].r3d.includes(k)).at(-1)] || KAPS.find(K => K.r3d && K.r3d.includes(k)); if (!K) return;
+  const v = await mount(el, { both: K.both, vis: K.r3d, fokus: [k], view: (K.front || []).includes(k) ? 'front' : 'back', name: nameOf });
+  v?.select(k, true);
+}
+const kortBil = c => c.pl && OB.PLANCHER[c.pl] ? `<button class="kortbil" type="button" data-pl="${c.pl}" aria-label="Vis planchen i fuld størrelse"><img src="${src(c.pl)}" alt="${esc(OB.PLANCHER[c.pl].t)}" loading="lazy"><span>${esc(OB.PLANCHER[c.pl].t)}</span></button>` : '';
 function dueList(sc = S.scope) {
   const t = dayStr(), pool = CARDS.concat(myCards()).filter(c => inScope(c, sc));
   const due = pool.filter(c => S.cards[c.id] && S.cards[c.id].due <= t);
@@ -529,11 +548,12 @@ function cardRound() {
       $('#again').onclick = cardRound; return;
     }
     const c = list[st.i]; st.opts ||= opts4(c.a, c.d); const done = st.picked !== null;
-    body.innerHTML = `<div class="card quiz"><div class="qhead"><span class="eyebrow">${S.cards[c.id] ? 'Repetition' : 'Nyt kort'}</span><span class="mut small">${st.i + 1} af ${list.length} · ${st.ok} rigtige</span></div>
+    body.innerHTML = `<div class="card quiz"><div class="qhead"><span class="eyebrow">${S.cards[c.id] ? 'Repetition' : 'Nyt kort'}${c.mine ? ' · eget kort' + (c.emne ? ' · ' + esc(c.emne) : '') : ''}</span><span class="mut small">${st.i + 1} af ${list.length} · ${st.ok} rigtige</span></div>
       <div class="bar"><i style="width:${st.i / list.length * 100}%"></i></div>
       <p class="qq" style="font-size:22px;font-family:var(--serif)">${c.q}</p>
       <div class="opts">${st.opts.map((o, j) => `<button class="opt${done ? (o === c.a ? ' right' : j === st.picked ? ' wrongo' : '') : ''}" data-j="${j}"${done ? ' aria-disabled="true"' : ''}>${esc(o)}</button>`).join('')}</div>
-      ${done ? `<div class="expl${st.opts[st.picked] === c.a ? '' : ' bad'}"><b>${st.opts[st.picked] === c.a ? 'Rigtigt.' : 'Ikke helt.'}</b> ${esc(c.x)}</div><div><button class="btn acc" id="nx">Næste</button></div>` : ''}</div>`;
+      ${done ? `<div class="expl${st.opts[st.picked] === c.a ? '' : ' bad'}"><b>${st.opts[st.picked] === c.a ? 'Rigtigt.' : 'Ikke helt.'}</b> ${esc(c.x)}</div>${kortBil(c)}<div><button class="btn acc" id="nx">Næste</button></div>` : ''}</div>`;
+    body.querySelector('.kortbil')?.addEventListener('click', e => openPlate(e.currentTarget.dataset.pl, [e.currentTarget.dataset.pl]));
     body.querySelector('.opts').onclick = e => {
       const b = e.target.closest('[data-j]'); if (!b || st.picked !== null) return;
       st.picked = +b.dataset.j; const ok = st.opts[st.picked] === c.a; if (ok) st.ok++; grade(c.id, ok); touch(ok ? 10 : 0); draw(); $('#nx')?.focus();
@@ -545,10 +565,12 @@ function cardRound() {
     body.innerHTML = `<div class="card quiz"><div class="qhead"><span class="eyebrow">${S.cards[c.id] ? 'Repetition' : 'Nyt kort'} · eget kort${c.emne ? ' · ' + esc(c.emne) : ''}</span><span class="mut small">${st.i + 1} af ${list.length} · ${st.ok} rigtige</span></div>
       <div class="bar"><i style="width:${st.i / list.length * 100}%"></i></div>
       <p class="qq" style="font-size:22px;font-family:var(--serif)">${c.q}</p>
-      ${st.shown ? `<div class="expl flipa"><b>Svar:</b> ${esc(c.a)}${c.x ? `<br><span class="mut">${esc(c.x)}</span>` : ''}</div>
+      ${st.shown ? `<div class="expl flipa"><b>Svar:</b> ${esc(c.a)}${c.x ? `<br><span class="mut">${esc(c.x)}</span>` : ''}</div>${c.m3 && has3d(c.m3) ? '<div class="fig"><div class="v3" id="kv3" style="height:min(50vh,380px)"></div></div>' : ''}${kortBil(c)}
       <div class="selfg"><button class="btn acc" data-g="1">Det kunne jeg</button><button class="btn ghost" data-g="0">Det kunne jeg ikke</button></div>`
       : `<div><button class="btn acc" id="vis">Vis svar</button></div>`}</div>`;
     $('#vis') && ($('#vis').onclick = () => { st.shown = true; drawSelf(c); body.querySelector('[data-g="1"]').focus(); });
+    if (st.shown && $('#kv3')) vis3d($('#kv3'), c.m3);
+    body.querySelector('.kortbil')?.addEventListener('click', e => openPlate(e.currentTarget.dataset.pl, [e.currentTarget.dataset.pl]));
     body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
       const ok = b.dataset.g === '1'; if (ok) st.ok++; grade(c.id, ok); touch(ok ? 10 : 0); st.i++; st.shown = false; draw(); body.querySelector('button')?.focus();
     });
@@ -583,7 +605,7 @@ function mine() {
     <div class="mlist">
       <div class="mhead"><h2>Dine kort <span class="mut">${L.length}</span></h2>${L.length ? '<button class="btn acc" type="button" id="mOev">Øv dine kort</button>' : ''}</div>
       ${L.length ? grupper.map(([e, l]) => `<section class="mgrp"><h3>${e ? esc(e) : 'Uden emne'} <span class="mut">${l.length}</span></h3>
-        <ul>${l.map(m => `<li><div><b>${esc(m.q)}</b><span class="mut">${esc(m.a)}</span></div><span class="mact"><button class="pill" data-ed="${m.id}">Ret</button><button class="pill" data-del="${m.id}">Slet</button></span></li>`).join('')}</ul></section>`).join('')
+        <ul>${l.map(m => `<li><div><b>${m.t === 'quiz' ? '<span class="ktag">Quiz</span> ' : m.t === '3d' ? '<span class="ktag">Find i 3D</span> ' : ''}${esc(m.q)}</b><span class="mut">${esc(m.a)}</span></div><span class="mact"><button class="pill" data-ed="${m.id}">Ret</button><button class="pill" data-del="${m.id}">Slet</button></span></li>`).join('')}</ul></section>`).join('')
       : '<p class="mut">Du har ingen egne kort endnu. Skriv dit første kort, eller indsæt en hel liste på én gang. Dine kort kommer med i Dagens repetition, og Origo spørger oftere om dem, du glemmer.</p>'}
     </div></div>`;
   const F = $('#mF'), msg = (id, t) => { $(id).textContent = t; };
@@ -889,7 +911,7 @@ function route() {
   else if (h === 'oev') practice();
   else if (h === 'opslag') lookup();
   else if (h === 'noter') notes();
-  else if (h === 'filer' || h.startsWith('filer/')) { flushNote = null; filer({ app, S, save, route, dialog, noteBox, noteWire, swipe, touch, newId, toast, tabs: stofTabs }, h.slice(6)); }
+  else if (h === 'filer' || h.startsWith('filer/')) { flushNote = null; filer({ app, S, save, route, dialog, noteBox, noteWire, swipe, touch, newId, toast, tabs: stofTabs, findBegreb, has3d, planteFor, src, sky: () => CLOUD.user ? CLOUD.sb : null, login: () => konto('ind') }, h.slice(6)); }
   else if (h === 'privatliv') privatliv();
   else if (h === 'eksamen' || h.startsWith('eks/')) { eksamen({ app, S, save, src, openPlate, route, noteBox, noteWire }, h.slice(4)); }
   else home();

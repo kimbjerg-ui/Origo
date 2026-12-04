@@ -265,7 +265,7 @@ async function viser(id, nr) {
   let i = Math.min(Math.max(nr, 1), n) - 1;
   const bil = {}; for (const [k, b] of Object.entries(f.media)) bil[k] = url(b);
   X.app.innerHTML = `<div class="ehead"><a class="eback" href="#filer">← Dine filer</a><div class="kick">${pdf ? 'PDF' : 'PowerPoint'} · ${n} ${pdf ? 'sider' : 'slides'}</div>
-    <h1>${esc(f.navn)}</h1><div class="frename"><button class="pill" id="uRen">Omdøb</button><button class="pill" id="uDel">Slet</button><span class="mut small">${esc(f.fil)}</span></div>${f.kunTekst ? '<p class="mut small" style="margin:6px 0 0">Hentet fra din profil. Billederne ligger kun på den enhed, hvor filen blev lagt ind.</p>' : ''}</div>
+    <h1>${esc(f.navn)}</h1><div class="frename"><button class="btn acc sm" id="uAI"><span aria-hidden="true">✦</span> Lav kort med AI</button><button class="pill" id="uRen">Omdøb</button><button class="pill" id="uDel">Slet</button><span class="mut small">${esc(f.fil)}</span></div>${f.kunTekst ? '<p class="mut small" style="margin:6px 0 0">Hentet fra din profil. Billederne ligger kun på den enhed, hvor filen blev lagt ind.</p>' : ''}</div>
     <div class="esearch"><input type="search" id="uQ" placeholder="Søg i filen" aria-label="Søg i filen"><span class="note" id="uQn"></span></div>
     <div class="uhits" id="uHits" hidden></div>
     <div class="ustage card"><div class="uvis" id="uVis"></div>
@@ -305,6 +305,7 @@ async function viser(id, nr) {
     h.hidden = false; h.innerHTML = hit.slice(0, 40).map(s => `<button data-nr="${s.nr}"><b>${s.nr}</b> ${esc(s.t || 'Uden titel')}</button>`).join('') || '<span class="mut">Ingen træf.</span>';
   };
   $('#uHits').onclick = e => { const b = e.target.closest('[data-nr]'); if (b) { i = +b.dataset.nr - 1; tegn(); $('.ustage').scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+  $('#uAI').onclick = () => aiKort(f);
   $('#uRen').onclick = async () => {
     const nyt = (prompt('Dit eget navn til filen:', f.navn) || '').trim().slice(0, 120); if (!nyt || nyt === f.navn) return;
     f.navn = nyt; await gem(f); if (f.sky) await op(f); await filIndlaes(); $('h1').textContent = nyt;
@@ -346,5 +347,80 @@ function kort(f, s) {
     if (!q || !a) { d.querySelector('.accm').textContent = 'Skriv både et spørgsmål og et svar.'; return; }
     X.S.mine.push({ id: X.newId(), q, a, x: `${f.navn}, ${f.typ === 'pdf' ? 'side' : 'slide'} ${s.nr}`, e: f.navn.slice(0, 60) }); X.save(); close();
     X.toast?.('Kortet er gemt under Egne kort.');
+  };
+}
+
+// ---------- AI-kort ----------
+// Teksten fra filen sendes til serverfunktionen lav-kort, som beder Claude om kortforslag. Billeder sendes aldrig.
+// Forslagene kobles til Origos egne plancher og 3D-modeller via begreberne og gemmes først, når brugeren har valgt dem.
+function aiKort(f) {
+  const sb = X.sky();
+  if (!sb) {
+    const { d, close } = X.dialog(`<h2>AI-kort kræver en profil</h2><p class="mut">Log ind eller opret en gratis profil, så kan du lave kort med AI ud fra dine forelæsninger. Det tager et øjeblik.</p>
+      <div class="accr"><button class="btn acc" type="button" id="aiLog">Log ind</button><button class="btn" type="button" data-x>Annullér</button></div>`);
+    $('#aiLog', d).onclick = () => { close(); X.login(); };
+    return;
+  }
+  const { d, close } = X.dialog(`<form class="aiform"><div class="eyebrow">Beta · ${esc(f.navn)}</div><h2>Lav kort med AI</h2>
+    <p class="mut">Origo læser teksten i ${f.slides.length} ${f.typ === 'pdf' ? 'sider' : 'slides'} og foreslår kort. Du ser alle forslag, før noget bliver gemt.</p>
+    <label class="chk"><input type="checkbox" name="kort" checked> Flashcards <span class="mut">(op til 12)</span></label>
+    <label class="chk"><input type="checkbox" name="quiz" checked> Quiz med fire svarmuligheder <span class="mut">(op til 6)</span></label>
+    <label class="chk"><input type="checkbox" name="d3" checked> Find i 3D, når en muskel findes i Origos 3D-modeller</label>
+    <p class="mut small">Kun teksten sendes til Claude fra Anthropic for at lave forslagene, ikke billederne, og den bruges ikke til andet. I betaen kan du lave AI-kort ud fra 10 forelæsninger om måneden.</p>
+    <div class="accr"><button class="btn acc">Lav kort</button><button class="btn" type="button" data-x>Annullér</button></div><p class="accm" role="status"></p></form>`);
+  const F = $('form', d), msg = $('.accm', d);
+  F.onsubmit = async e => {
+    e.preventDefault();
+    const v = new FormData(F), kort = v.get('kort') ? 12 : 0, quiz = v.get('quiz') ? 6 : 0, d3 = !!v.get('d3');
+    if (!kort && !quiz) { msg.textContent = 'Vælg mindst flashcards eller quiz.'; return; }
+    const knap = $('button.acc', F); knap.disabled = true; msg.textContent = 'Origo læser forelæsningen … Det tager typisk 10–30 sekunder.';
+    try {
+      const { data, error } = await sb.functions.invoke('lav-kort', { body: { titel: f.navn, kort, quiz, slides: f.slides.map(s => ({ nr: s.nr, t: s.t, l: s.l, n: s.n })) } });
+      if (error) {
+        let kode = ''; try { kode = (await error.context.json()).fejl; } catch (x) { }
+        throw new Error(kode || 'ai');
+      }
+      close(); gennemse(f, data.kort || [], d3, data.tilbage);
+    } catch (err) {
+      knap.disabled = false;
+      msg.textContent = { loft: 'Du har brugt dine 10 AI-forelæsninger i denne måned. Du kan lave flere igen den 1.', login: 'Din profil skal logges ind igen. Log ud og ind, og prøv igen.', tom: 'Der er ingen tekst i filen at lave kort ud fra.' }[err.message] || 'AI-kortene kunne ikke laves lige nu. Prøv igen om lidt.';
+    }
+  };
+}
+
+function gennemse(f, raa, d3, tilbage) {
+  const OB = window.OB, forslag = [], set3d = new Set();
+  for (const k of raa) {
+    const quiz = k.type === 'quiz' && Array.isArray(k.forkerte) && k.forkerte.length >= 3;
+    const hit = (k.begreber || []).map(X.findBegreb).find(Boolean);
+    const pl = hit && X.planteFor(hit.m || 'n:' + hit.n);
+    forslag.push({ t: quiz ? 'quiz' : 'kort', q: String(k.sporgsmaal).slice(0, 500), a: String(k.svar).slice(0, 500), d: quiz ? k.forkerte.slice(0, 3).map(x => String(x).slice(0, 300)) : undefined, x: String(k.forklaring || '').slice(0, 500), s: k.slide, pl });
+    if (d3) for (const b of k.begreber || []) { const h = X.findBegreb(b); if (h?.m && X.has3d(h.m)) set3d.add(h.m); }
+  }
+  for (const m of [...set3d].slice(0, 6)) { const M = OB.MUSKLER[m]; forslag.push({ t: '3d', q: M.n, a: `${M.n}. Funktion: ${M.f}`, x: `Udspring: ${M.o}. Hæfte: ${M.i}.`, m3: m, pl: X.planteFor(m) }); }
+  if (!forslag.length) { X.toast('AI fandt ikke noget at lave kort ud fra i filen.'); return; }
+  const navn = { kort: 'Flashcard', quiz: 'Quiz', '3d': 'Find i 3D' };
+  const { d, close } = X.dialog(`<div class="aigen"><div class="eyebrow">${esc(f.navn)}</div><h2>${forslag.length} kortforslag</h2>
+    <p class="mut small">Ret det, der skal rettes, og fjern fluebenet ved dem, du ikke vil have. ${tilbage != null ? `Du kan lave AI-kort ud fra ${tilbage} forelæsninger mere i denne måned.` : ''}</p>
+    <ol class="ailist">${forslag.map((k, i) => `<li class="aik" data-i="${i}">
+      <div class="aitop"><label class="chk"><input type="checkbox" checked data-keep> <span class="ktag">${navn[k.t]}</span>${k.s ? ` <span class="mut small">${f.typ === 'pdf' ? 'side' : 'slide'} ${k.s}</span>` : ''}</label></div>
+      ${k.t === '3d' ? `<p style="margin:4px 0"><b>Hvor sidder <i>${esc(k.q)}</i>?</b></p>` : `<label class="aif">Spørgsmål<textarea rows="2" maxlength="500" data-f="q">${esc(k.q)}</textarea></label>`}
+      <label class="aif">${k.t === 'quiz' ? 'Rigtigt svar' : 'Svar'}<textarea rows="2" maxlength="500" data-f="a">${esc(k.a)}</textarea></label>
+      ${k.t === 'quiz' ? `<div class="aid">Forkerte svar: ${k.d.map(esc).join(' · ')}</div>` : ''}
+      ${k.pl && window.OB.PLANCHER[k.pl] ? `<div class="aipl"><img src="${X.src(k.pl)}" alt="" loading="lazy"><span class="mut small">${esc(window.OB.PLANCHER[k.pl].t)}</span></div>` : ''}
+    </li>`).join('')}</ol>
+    <div class="accr"><button class="btn acc" type="button" id="aiGem">Gem kort</button><button class="btn" type="button" data-x>Annullér</button></div></div>`, 'ustor');
+  const opd = () => { const n = $$('[data-keep]', d).filter(c => c.checked).length; $('#aiGem', d).textContent = `Gem ${n} ${n === 1 ? 'kort' : 'kort'}`; $('#aiGem', d).disabled = !n; };
+  d.addEventListener('change', e => { if (e.target.matches('[data-keep]')) { e.target.closest('.aik').classList.toggle('fra', !e.target.checked); opd(); } });
+  opd();
+  $('#aiGem', d).onclick = () => {
+    let n = 0;
+    for (const li of $$('.aik', d)) {
+      if (!$('[data-keep]', li).checked) continue;
+      const k = forslag[+li.dataset.i], q = $('[data-f=q]', li)?.value.trim() ?? k.q, a = $('[data-f=a]', li).value.trim();
+      if (!q || !a || X.S.mine.length >= 2000) continue;
+      X.S.mine.push({ id: X.newId(), q, a, x: k.x || '', e: f.navn.slice(0, 60), t: k.t, ...(k.d ? { d: k.d } : {}), ...(k.pl ? { pl: k.pl } : {}), ...(k.m3 ? { m3: k.m3 } : {}), src: { f: f.id, s: k.s } }); n++;
+    }
+    X.save(); close(); X.toast(`${n} kort er gemt under Egne kort og kommer med i Dagens repetition.`);
   };
 }
