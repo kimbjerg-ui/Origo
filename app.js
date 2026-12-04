@@ -251,7 +251,7 @@ function home() {
   const started = Object.keys(S.done).length > 0;
   app.innerHTML = `
   <div class="hero">
-    <div><div class="kick">Anatomi for fysioterapeutstuderende</div><h1>Hvad vil du lære i <i style="font-weight:500">${tid}</i>?</h1></div>
+    <div><div class="kick">For sundhedsfaglige</div><h1>Hvad vil du lære i <i style="font-weight:500">${tid}</i>?</h1></div>
     <div class="stats">
       <div class="stat">${days !== null && days >= 0 ? `<b>${days}</b><span>dage til eksamen · <button id="setEx">ændr</button></span>` : `<b>–</b><span><button id="setEx">Sæt eksamensdato</button></span>`}</div>
       <div class="stat"><b class="acc">${known}</b><span>af ${CARDS.length} kort sidder</span></div>
