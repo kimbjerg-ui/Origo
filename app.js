@@ -1,6 +1,8 @@
+import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=13';
 import { mount } from './viewer3d.js';
 import { eksamen } from './eksamen.js';
-import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=12';
+import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=13';
+startSprog();
 {
 const OB = window.OB;
 const $ = (s, r = document) => r.querySelector(s);
@@ -900,6 +902,9 @@ document.addEventListener('keydown', e => {
   const t = e.target, typing = t.closest?.('input, textarea, select, [contenteditable]');
   if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing && !$('#acc'))) { e.preventDefault(); sog(); }
 });
+// Sprogvælger i bunden af siden.
+$('footer .wrap')?.insertAdjacentHTML('afterbegin', `<label class="sprogv"><span>Sprog · Language</span><select id="sprogV" data-no-t>${SPROG.map(([k, n]) => `<option value="${k}"${k === LANG ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`);
+$('#sprogV').onchange = e => saetSprog(e.target.value);
 chips(); route(); velkomst();
 filIndlaes();
 }
