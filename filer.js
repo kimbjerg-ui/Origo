@@ -351,7 +351,7 @@ function kort(f, s) {
 }
 
 // ---------- AI-kort ----------
-// Teksten fra filen sendes til serverfunktionen lav-kort, som beder Claude om kortforslag. Billeder sendes aldrig.
+// Teksten fra filen sendes til serverfunktionen Lav-Kort (adressen i Supabase er med store bogstaver), som beder Claude om kortforslag. Billeder sendes aldrig.
 // Forslagene kobles til Origos egne plancher og 3D-modeller via begreberne og gemmes først, når brugeren har valgt dem.
 function aiKort(f) {
   const sb = X.sky();
@@ -375,7 +375,7 @@ function aiKort(f) {
     if (!kort && !quiz) { msg.textContent = 'Vælg mindst flashcards eller quiz.'; return; }
     const knap = $('button.acc', F); knap.disabled = true; msg.textContent = 'Origo læser forelæsningen … Det tager typisk 10–30 sekunder.';
     try {
-      const { data, error } = await sb.functions.invoke('lav-kort', { body: { titel: f.navn, kort, quiz, slides: f.slides.map(s => ({ nr: s.nr, t: s.t, l: s.l, n: s.n })) } });
+      const { data, error } = await sb.functions.invoke('Lav-Kort', { body: { titel: f.navn, kort, quiz, slides: f.slides.map(s => ({ nr: s.nr, t: s.t, l: s.l, n: s.n })) } });
       if (error) {
         let kode = ''; try { kode = (await error.context.json()).fejl; } catch (x) { }
         throw new Error(kode || 'ai');
