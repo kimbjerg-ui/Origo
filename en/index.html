@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Origo · study material you can remember</title>
+<meta name="description" content="Origo is a study app for health students: lessons with Gray's plates, 3D models you can peel layer by layer, spaced review, and your own slides and notes in one place. Free in beta.">
+<link rel="alternate" hreflang="da" href="https://kimbjerg-ui.github.io/Origo/">
+<link rel="alternate" hreflang="en" href="https://kimbjerg-ui.github.io/Origo/en/">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#13110E">
+<link rel="icon" href="../ikoner/ikon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../ikoner/apple-touch-icon.png">
+<script>
+  // Gamle links til appen (fx …/Origo/#laer) sendes videre til app.html.
+  (function () { var h = location.hash.slice(1); if (h && !/^(saadan|installer|beta|top)$/.test(h)) location.replace('app.html' + location.hash); })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Samme stemme som appen: et anatomisk atlas på et mørkt skrivebord om aftenen. Varm sort, papirhvid, limegrøn til handling. */
+:root{color-scheme:dark;--bg:#13110E;--s1:#1C1915;--s2:#252019;--line:#2F2A23;--ink:#F2ECE1;--ink2:#D6CEC1;--mut:#A89E90;
+  --acc:#C6F432;--on-acc:#13110E;--warn:#F08A5D;--serif:Fraunces,Georgia,serif;--sans:"IBM Plex Sans",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans);overflow-x:clip}
+a{color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0;line-height:1.06;text-wrap:balance}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(5vw,18px)}
+.mut{color:var(--mut)}
+.la{font-family:var(--serif);font-style:italic}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:66px}
+.note-en{font-size:15px;color:var(--ink2);border-left:2px solid var(--acc);padding-left:14px;margin:-6px 0 26px;max-width:560px}
+.tnav{display:flex;gap:22px;margin-left:auto}.tnav a{color:var(--ink2);text-decoration:none;font-size:15px}.tnav a:hover{color:var(--ink)}
+@media (max-width:760px){.tnav{display:none}}
+.logo{font:600 24px var(--serif);color:var(--ink);text-decoration:none}.logo b{color:var(--acc)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;border:1px solid var(--line);background:var(--s1);color:var(--ink);font:500 16px var(--sans);text-decoration:none;cursor:pointer}
+.btn:hover{border-color:var(--mut)}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:var(--on-acc);font-weight:600}
+.btn.acc:hover{filter:brightness(1.06)}
+.btn.sm{min-height:40px;padding:0 16px;font-size:15px}
+/* hero */
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;padding-top:72px;padding-bottom:64px}
+.kick{font:500 14px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin:0 0 18px}
+.hero h1{font-size:clamp(44px,7vw,80px);letter-spacing:-.02em}
+.hero h1 em{font-weight:400;color:var(--ink2)}
+.lead{font-size:20px;color:var(--ink2);max-width:34em;margin:22px 0 30px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.plate{position:relative;background:#F4EFE6;border-radius:6px;padding:18px 18px 12px;transform:rotate(1.2deg);box-shadow:0 30px 60px -30px #000}
+.plate img{display:block;width:100%;height:auto;mix-blend-mode:multiply}
+.plate figcaption{font:italic 14px var(--serif);color:#5C554C;margin-top:8px}
+.tag{position:absolute;left:-14px;top:-14px;background:var(--acc);color:var(--on-acc);font:600 13px var(--sans);padding:6px 12px;border-radius:999px;transform:rotate(-3deg)}
+/* sektioner */
+section{padding:72px 0;border-top:1px solid var(--line)}
+section h2{font-size:clamp(30px,4.4vw,44px);margin-bottom:12px}
+.sub{color:var(--ink2);max-width:38em;margin:0 0 36px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;counter-reset:s}
+.step{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:22px}
+.step::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);font:600 16px var(--serif);color:var(--acc);margin-bottom:14px}
+.step h3{font-size:21px;margin-bottom:8px}.step p{margin:0;color:var(--ink2);font-size:16px}
+.step.now{border-color:var(--acc)}.step .soon{display:inline-block;margin-top:12px;font-size:13px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:26px}
+.card h3{font-size:24px;margin-bottom:12px}
+.card ul{margin:0;padding-left:20px;color:var(--ink2)}.card li{margin:6px 0}
+.card.now{border-color:var(--acc)}
+/* installér */
+.inst{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.inst .card p{margin:0;color:var(--ink2);font-size:16px}
+.inst .card h3{font-size:20px}
+.ok{color:var(--acc);font-weight:500;margin:0 0 24px}
+/* beta */
+.beta{display:grid;grid-template-columns:.9fr 1.1fr;gap:40px;align-items:start}
+form{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:26px;display:grid;gap:16px}
+label{display:grid;gap:6px;font-size:15px;color:var(--ink2)}
+input,select{font:16px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:48px;padding:0 14px}
+input:focus,select:focus{border-color:var(--acc);outline:none}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px}.chk input{min-height:auto;margin-top:4px;accent-color:var(--acc)}
+.msg{min-height:1.4em;margin:0;font-size:15px}.msg.fejl{color:var(--warn)}.msg.ok{color:var(--acc)}
+footer{border-top:1px solid var(--line);padding:32px 0 48px;font-size:14px;color:var(--mut)}
+/* funktioner med skærmbilleder */
+.feat{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.fcard{margin:0;background:var(--s1);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.fcard img{display:block;width:100%;height:auto;aspect-ratio:480/700;object-fit:cover;object-position:top;border-bottom:1px solid var(--line)}
+.fcard figcaption{padding:18px 18px 20px}.fcard h3{font-size:21px;margin-bottom:8px}.fcard p{margin:0;color:var(--ink2);font-size:15.5px}
+.minis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:22px}
+.minis div{display:flex;flex-direction:column;gap:4px;padding:16px 18px;border-left:2px solid var(--acc)}.minis span{color:var(--ink2);font-size:15px}
+/* kom i gang */
+.go{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:g}
+.go li{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:6px}
+.go li::before{counter-increment:g;content:counter(g);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--acc);color:var(--on-acc);font:600 15px var(--sans);margin-bottom:6px}
+.go b{font:600 19px var(--serif)}.go span{color:var(--ink2);font-size:15.5px}
+/* spørgsmål */
+.faq{display:grid;gap:10px;max-width:820px}
+.faq details{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:0 22px}
+.faq summary{cursor:pointer;list-style:none;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:16px;font-weight:500}
+.faq summary::-webkit-details-marker{display:none}.faq summary::after{content:'+';font:400 26px var(--sans);color:var(--acc)}.faq details[open] summary::after{content:'−'}
+.faq p{margin:0 0 20px;color:var(--ink2)}
+@media (max-width:900px){.feat,.minis{grid-template-columns:1fr 1fr}.go{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.feat{grid-template-columns:1fr}.fcard img{aspect-ratio:480/560}.minis,.go{grid-template-columns:1fr}}
+@media (max-width:900px){.hero,.beta{grid-template-columns:1fr}.hero{padding-top:44px}.steps{grid-template-columns:1fr 1fr}.inst,.two{grid-template-columns:1fr}.plate{max-width:440px}}
+@media (max-width:520px){.steps{grid-template-columns:1fr}.top .btn{display:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body id="top">
+<header><div class="wrap top">
+  <a class="logo" href="#top">Origo<b>.</b></a>
+  <nav class="tnav"><a href="#kan">What Origo does</a><a href="#start">Get started</a><a href="#faq">FAQ</a><a href="../" hreflang="da" lang="da">Dansk</a></nav>
+  <a class="btn acc sm" href="../app.html?lang=en#hjem">Open Origo</a>
+</div></header>
+
+<main>
+<div class="wrap hero">
+  <div>
+    <p class="kick">Free beta · for health students</p>
+    <h1>Study material you <em class="la">can</em> remember.</h1>
+    <p class="lead">Origo comes with anatomy built in: classic plates, 3D models you can peel layer by layer, and review that finds your gaps before the examiner does. Then you make it your own. Add your lecturers' slides and your notes, and practise what your course needs.</p>
+    <p class="note-en">The app is in English. The built-in lessons are still in Danish while we translate them. Your own slides, notes and cards work in any language.</p>
+    <div class="cta">
+      <a class="btn acc" href="../app.html?lang=en#hjem">Open Origo</a>
+      <a class="btn" href="#installer">Install as an app</a>
+      <a class="btn" href="#beta">Join the beta</a>
+    </div>
+  </div>
+  <figure class="plate">
+    <span class="tag">Origo · insertio · innervation</span>
+    <img src="../img/g409.webp" alt="Plate from Gray's Anatomy showing the muscles of the back and shoulder" width="600" height="600" loading="eager">
+    <figcaption>Gray's Anatomy (1918), public domain.</figcaption>
+  </figure>
+</div>
+
+<section id="kan"><div class="wrap">
+  <h2>What Origo does</h2>
+  <p class="sub">Everything you would otherwise hunt for in the textbook, your slides and your notes, in one place and built to be remembered.</p>
+  <div class="feat">
+    <figure class="fcard"><img src="../img/skaerm/lektion.webp" alt="Lesson on the rotator cuff with a plate from Gray's Anatomy" width="480" height="886" loading="lazy">
+      <figcaption><h3>Short lessons with plates</h3><p>Nine chapters, from movements and planes to circulation during exercise. Swipe through the plates, read the clinical notes, and take the test at the end.</p></figcaption></figure>
+    <figure class="fcard"><img src="../img/skaerm/3d.webp" alt="3D model of the shoulder with one muscle highlighted" width="480" height="886" loading="lazy">
+      <figcaption><h3>3D you can peel</h3><p>Rotate the shoulder, arm, leg and back. Tap a muscle to see its name, and peel off the outer layers to reach the deep ones.</p></figcaption></figure>
+    <figure class="fcard"><img src="../img/skaerm/filer.webp" alt="A lecturer's PowerPoint opened in Origo with bullet points and speaker notes" width="480" height="886" loading="lazy">
+      <figcaption><h3>Your own slides and notes</h3><p>Add your lecturer's PowerPoint or PDF. Flip through with swipes or arrow keys, write notes, and turn a slide into a card with one tap.</p></figcaption></figure>
+    <figure class="fcard"><img src="../img/skaerm/sog.webp" alt="A search for supraspinatus with results in muscles, own files and lessons" width="480" height="886" loading="lazy">
+      <figcaption><h3>Search everything</h3><p>One search box finds muscles, nerves, lessons and all your own material. Latin names work everywhere.</p></figcaption></figure>
+  </div>
+  <div class="minis">
+    <div><b>Today's review</b><span>Cards that come back just before you forget them.</span></div>
+    <div><b>Your own cards</b><span>Write cards for any subject, or paste a whole list from Excel or Quizlet.</span></div>
+    <div><b>Goes with you</b><span>With a free profile your progress, notes and slides are on all your devices.</span></div>
+    <div><b>Works offline</b><span>Installed, Origo opens on the train, even without a connection.</span></div>
+  </div>
+</div></section>
+
+<section id="saadan"><div class="wrap">
+  <h2>How Origo works</h2>
+  <p class="sub">The more you feed it and practise, the better Origo finds your gaps. Steps 3 and 4 loop until you know it.</p>
+  <div class="steps">
+    <div class="step now"><h3>You feed it</h3><p>Your lecturers' PowerPoints and PDFs and your own notes. Origo makes all of it searchable.</p></div>
+    <div class="step"><h3>Origo understands</h3><p>You can already make cards from a slide with one tap. Soon Origo will find the key concepts and make the cards for you.</p><span class="soon">Partly coming</span></div>
+    <div class="step now"><h3>You practise</h3><p>Lessons, cards, tests and 3D drills that check whether you can find each muscle on the model.</p></div>
+    <div class="step now"><h3>Origo learns you</h3><p>It keeps track of what you mix up and forget, and gives it back to you before it fades.</p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>What you get now, and what is coming</h2>
+  <p class="sub">Origo started as a practice board for the anatomy exam in a Danish physiotherapy programme. Now it is growing into a study app for all health programmes, and beta testers help decide the order.</p>
+  <div class="two">
+    <div class="card now"><h3>In the beta now</h3><ul>
+      <li>Nine chapters, from movements and planes through shoulder, hip and foot to circulation and exercise physiology (lessons in Danish for now)</li>
+      <li>Plates and 3D models of the arm, leg, back and skeleton, with layers you can peel off</li>
+      <li>Add your own PowerPoints and PDFs, and make cards from them</li>
+      <li>Notes for every lesson, your own lessons, and search across everything</li>
+      <li>Spaced review and tests</li>
+      <li>Optional profile, so progress, notes and slides go with you on all your devices</li>
+    </ul></div>
+    <div class="card"><h3>Coming</h3><ul>
+      <li>All lessons in English</li>
+      <li>Origo makes flashcards and exam questions from your own material</li>
+      <li>More subjects: physiology, pathology, pharmacology and clinical cases</li>
+      <li>More programmes: nursing, occupational therapy, radiography and more</li>
+      <li>Levels, boss battles and class duels</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<section id="installer"><div class="wrap">
+  <h2>Install Origo as an app</h2>
+  <p class="sub">Origo can sit on your computer and phone with its own icon and open in its own window. It is free and needs no app store.</p>
+  <p class="ok" id="erInst" hidden>Origo is already installed on this device.</p>
+  <p id="instKnap" hidden><button class="btn acc" type="button" id="instBtn">Install Origo</button></p>
+  <div class="inst">
+    <div class="card"><h3>Computer: Chrome or Edge</h3><p>Open Origo and click the install icon at the right end of the address bar. Or use the button above when it appears.</p></div>
+    <div class="card"><h3>Mac: Safari</h3><p>Open Origo, choose <b>File</b> in the menu bar and then <b>Add to Dock</b>.</p></div>
+    <div class="card"><h3>iPhone and Android</h3><p>iPhone: tap the Share button and choose <b>Add to Home Screen</b>. Android: open the menu in Chrome and choose <b>Install app</b>.</p></div>
+  </div>
+</div></section>
+
+<section id="start"><div class="wrap">
+  <h2>Get started in five minutes</h2>
+  <p class="sub">How to get the most out of the beta.</p>
+  <ol class="go">
+    <li><b>Install Origo</b><span>Put it on your phone and computer so it opens like an app. See how <a href="#installer">above</a>.</span></li>
+    <li><b>Create a free profile</b><span>Tap «Log in» at the top of the app. Your progress, notes and slides then follow you on all your devices. It is optional.</span></li>
+    <li><b>Set your exam date</b><span>On the home screen of the app. Origo then counts down and knows how busy you are.</span></li>
+    <li><b>Add a lecture</b><span>Under <b>Library → Slides and PDF</b>. Choose your lecturer's PowerPoint or PDF, and make a few cards from it.</span></li>
+    <li><b>Do Today's review every day</b><span>Five minutes is enough. Origo asks more often about what you forget.</span></li>
+    <li><b>Tell us what is off</b><span>Tap «Feedback» at the top of the app. The page you are on is sent along, so the problem is easy to find.</span></li>
+  </ol>
+</div></section>
+
+<section id="faq"><div class="wrap">
+  <h2>Questions and answers</h2>
+  <div class="faq">
+    <details><summary>Does Origo cost anything?</summary><p>No, not during the beta. A paid version with more content will come later, and beta testers will hear about it in good time and get a special offer.</p></details>
+    <details><summary>Are the lessons in English?</summary><p>Not yet. The app itself is in English, but the built-in lessons and muscle descriptions are still in Danish while we translate them. Latin names, plates and 3D labels work in any language, and so do your own slides, notes and cards.</p></details>
+    <details><summary>Which files can I add?</summary><p>PowerPoint (.pptx) and PDF. From Keynote and Google Slides you can export as PDF or PowerPoint. Old .ppt files must be saved as .pptx first. Scanned PDFs can be viewed but not searched.</p></details>
+    <details><summary>Who can see my slides and notes?</summary><p>Only you. Files are stored on your device. If you are logged in, the text from them is also stored on your profile in the EU, so you have it on all your devices. Pictures stay on the device. Nothing is shared with others. Only add material you have access to through your studies.</p></details>
+    <details><summary>How much can I add?</summary><p>Your profile has room for 25 MB of text, which is several hundred lectures. On the device itself it depends on how much space the browser allows.</p></details>
+    <details><summary>I'm not a physiotherapy student. Can I use Origo?</summary><p>Yes. Anatomy and physiology are shared by most health programmes, and your own slides and notes work for any subject. Tell us in the feedback which subjects you miss, and they move up the queue.</p></details>
+    <details><summary>Origo behaves oddly after an update</summary><p>Reload the page once. If you installed the app, close it completely and open it again. If that does not help, tap «Feedback» and tell us what happens.</p></details>
+  </div>
+</div></section>
+
+<section id="beta"><div class="wrap beta">
+  <div>
+    <h2>Join the beta</h2>
+    <p class="sub">Use Origo for 5 minutes a day for 2 weeks, and tell us what works and what is missing. In return Origo is free for you, and you help decide what gets built.</p>
+    <p class="mut">We only store what you write here, and only use it to contact you about the beta. Tell us if you want to be deleted.</p>
+  </div>
+  <form id="betaForm" novalidate>
+    <label>Name <input name="navn" autocomplete="name" maxlength="80"></label>
+    <label>Email <input name="email" type="email" autocomplete="email" required maxlength="160"></label>
+    <label>Programme
+      <select name="uddannelse" required>
+        <option value="">Choose …</option>
+        <option value="Fysioterapeut">Physiotherapy</option><option value="Sygeplejerske">Nursing</option><option value="Ergoterapeut">Occupational therapy</option>
+        <option value="Radiograf">Radiography</option><option value="Jordemoder">Midwifery</option><option value="Bioanalytiker">Biomedical science</option>
+        <option value="Psykomotorisk terapeut">Psychomotor therapy</option><option value="Medicin">Medicine</option><option value="Andet">Other</option>
+      </select>
+    </label>
+    <label>School and semester <input name="skole" maxlength="120" placeholder="e.g. University of Leeds, 2nd semester"></label>
+    <label class="chk"><input type="checkbox" name="ok" required> I would like to be contacted about the Origo beta by email.</label>
+    <button class="btn acc" type="submit">Sign me up</button>
+    <p class="msg" id="betaMsg" role="status"></p>
+  </form>
+</div></section>
+</main>
+
+<footer><div class="wrap">Origo. Plates: Henry Gray, <span class="la">Anatomy of the Human Body</span> (1918), public domain. Figures: OpenStax Anatomy and Physiology 2e (CC BY 4.0). 3D models: Open3DModel and Z-Anatomy (CC BY-SA 4.0), BodyParts3D (CC BY-SA 2.1 JP). See sources and privacy in <a href="../app.html?lang=en#privatliv">the app</a>. <a href="../" hreflang="da" lang="da">Dansk</a></div></footer>
+
+<script src="../config.js"></script>
+<script>
+// Install button (Chrome/Edge/Android) and a note if the app is already installed.
+let prompt = null;
+const erApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+if (erApp) document.getElementById('erInst').hidden = false;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; document.getElementById('instKnap').hidden = false; });
+document.getElementById('instBtn').addEventListener('click', async () => {
+  if (!prompt) return; prompt.prompt(); await prompt.userChoice; prompt = null;
+  document.getElementById('instKnap').hidden = true;
+});
+addEventListener('appinstalled', () => { document.getElementById('instKnap').hidden = true; document.getElementById('erInst').hidden = false; });
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {}));
+
+// Betatilmelding: gemmes i tabellen beta_tilmelding i Supabase (se supabase/beta.sql).
+const form = document.getElementById('betaForm'), msg = document.getElementById('betaMsg');
+const vis = (t, k) => { msg.textContent = t; msg.className = 'msg ' + (k || ''); };
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = new FormData(form), email = String(f.get('email') || '').trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return vis('Please enter a valid email.', 'fejl');
+  if (!f.get('uddannelse')) return vis('Choose your programme.', 'fejl');
+  if (!f.get('ok')) return vis('Tick the box so we may write to you.', 'fejl');
+  const cfg = window.OVB_CONFIG || {};
+  if (!cfg.supabaseUrl) return vis('Sign-up is not set up yet. Try again later.', 'fejl');
+  const knap = form.querySelector('button'); knap.disabled = true; vis('Sending …');
+  try {
+    const r = await fetch(cfg.supabaseUrl + '/rest/v1/beta_tilmelding', {
+      method: 'POST',
+      headers: { apikey: cfg.supabaseKey, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ navn: String(f.get('navn') || '').trim() || null, email, uddannelse: f.get('uddannelse'), skole: String(f.get('skole') || '').trim() || null })
+    });
+    if (!r.ok) throw new Error(r.status);
+    form.reset(); vis('Thanks! You are signed up. We will write to you when the beta starts.', 'ok');
+  } catch (err) {
+    vis('Sending failed. Try again in a moment.', 'fejl');
+  } finally { knap.disabled = false; }
+});
+</script>
+</body>
+</html>
