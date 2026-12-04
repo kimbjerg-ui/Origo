@@ -60,15 +60,30 @@ const script = src => new Promise((ok, no) => { const s = document.createElement
 function load() {
   return loading ||= Promise.all([OB.EKS ? 0 : script('data/eksamen.js')]);
 }
-// Holdets forelæsningsmateriale ligger krypteret (AES-GCM, nøgle afledt af holdkoden med PBKDF2) i data/privat.bin.
+// Holdets forelæsningsmateriale ligger krypteret i data/privat.bin (AES-GCM). Formatet OVB2 tillader flere holdkoder:
+// materialet er låst med én tilfældig nøgle, og den nøgle ligger låst én gang pr. holdkode (PBKDF2 → AES-GCM).
+// Opbygning: 'OVB2' · antal koder (1 byte) · pr. kode [salt 16 · iv 12 · låst nøgle 48] · iv 12 · materialet.
 let BIN = null;
 async function unlock(code) {
   code = String(code || '').trim().toLowerCase(); if (!code) return false;
-  const buf = new Uint8Array(BIN ||= await (await fetch('data/privat.bin?v=2', { cache: 'force-cache' })).arrayBuffer());
-  const salt = buf.slice(4, 20), iv = buf.slice(20, 32), ct = buf.slice(32), sub = crypto.subtle;
-  const base = await sub.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
-  const key = await sub.deriveKey({ name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-  let gz; try { gz = await sub.decrypt({ name: 'AES-GCM', iv }, key, ct); } catch (e) { return false; }
+  const buf = new Uint8Array(BIN ||= await (await fetch('data/privat.bin?v=3', { cache: 'force-cache' })).arrayBuffer());
+  const sub = crypto.subtle, base = await sub.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
+  const afled = salt => sub.deriveKey({ name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  let gz = null;
+  if (String.fromCharCode(...buf.slice(0, 4)) === 'OVB2') {
+    const n = buf[4], start = 5 + n * 76, iv = buf.slice(start, start + 12), ct = buf.slice(start + 12);
+    for (let i = 0; i < n && !gz; i++) {
+      const o = 5 + i * 76, salt = buf.slice(o, o + 16), wiv = buf.slice(o + 16, o + 28), wrap = buf.slice(o + 28, o + 76);
+      try {
+        const raw = await sub.decrypt({ name: 'AES-GCM', iv: wiv }, await afled(salt), wrap);
+        const key = await sub.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+        gz = await sub.decrypt({ name: 'AES-GCM', iv }, key, ct);
+      } catch (e) { }
+    }
+  } else {
+    try { gz = await sub.decrypt({ name: 'AES-GCM', iv: buf.slice(20, 32) }, await afled(buf.slice(4, 20)), buf.slice(32)); } catch (e) { }
+  }
+  if (!gz) return false;
   const txt = await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   const P = JSON.parse(txt);
   OB.FOR = P.FOR;
