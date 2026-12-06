@@ -4,12 +4,21 @@
 // Kræver hemmeligheden ANTHROPIC_API_KEY (Edge Functions → Secrets). Nøglen forlader aldrig serveren.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+// Kun Origos egen adresse må kalde funktionen fra en browser. Flere adresser kan lægges i hemmeligheden
+// ALLOWED_ORIGINS (kommasepareret), fx hvis du får eget domæne. CORS er ikke den egentlige sikring (den ligger i
+// login + brugerloftet nedenfor), men det lukker for, at andre sider kan bruge en brugers login til kaldet.
+const TILLADT = (Deno.env.get('ALLOWED_ORIGINS') ?? 'https://kimbjerg-ui.github.io').split(',').map((o) => o.trim()).filter(Boolean);
+const corsFor = (req: Request) => {
+  const o = req.headers.get('Origin') ?? '';
+  return {
+    ...(TILLADT.includes(o) ? { 'Access-Control-Allow-Origin': o } : {}),
+    'Vary': 'Origin',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  };
 };
-const svar = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+const lavSvar = (cors: Record<string, string>) => (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 const MAX_TEGN = 60000;
 
 const SYSTEM = `Du laver studiekort til studerende på sundhedsuddannelser ud fra teksten i en forelæsning.
@@ -51,6 +60,8 @@ const VAERKTOEJ = {
 };
 
 Deno.serve(async (req) => {
+  const CORS = corsFor(req);
+  const svar = lavSvar(CORS);
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return svar({ fejl: 'metode' }, 405);
   const auth = req.headers.get('Authorization') ?? '';

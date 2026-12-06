@@ -1,7 +1,7 @@
-import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=14';
+import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=15';
 import { mount } from './viewer3d.js';
 import { eksamen } from './eksamen.js';
-import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=14';
+import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=15';
 startSprog();
 {
 const OB = window.OB;
@@ -772,7 +772,7 @@ function notes() {
       <div class="mrow"><button class="btn acc">${cur ? 'Gem ændringer' : 'Gem note'}</button>${cur ? '<button class="btn ghost" type="button" id="nCancel">Fortryd</button>' : ''}<span class="mmsg" id="nMsg" role="status"></span></div>
     </form></div>
     <div class="mlist"><div class="mhead"><h2>Dine noter <span class="mut">${L.length}</span></h2></div>
-      ${L.length ? grupper.map(([g, l]) => `<section class="mgrp"><h3>${g ? esc(g) : 'Løse noter'} <span class="mut">${l.length}</span>${g && gl.includes(g) ? ` <button class="pill" data-ren="${esc(g)}">Omdøb</button>` : ''}</h3><ul class="nlist">${l.map(n => `<li><div><b>${esc(n.t || (n.g && n.k ? lesTitel(n.k) : '') || n.x.trim().split(/\n/)[0].slice(0, 80))}</b><span class="nprev">${esc(n.x.slice(0, 220))}${n.x.length > 220 ? ' …' : ''}</span><span class="mut small">${n.k ? `<a href="${kHref(n.k)}">${n.k.startsWith('f:') ? 'Åbn forelæsningen' : n.k.startsWith('u:') ? 'Åbn filen' : 'Åbn lektionen'}</a> · ` : ''}${naar(n.u)}</span></div><span class="mact"><button class="pill" data-ed="${n.id}">Ret</button><button class="pill" data-del="${n.id}">Slet</button></span></li>`).join('')}</ul></section>`).join('')
+      ${L.length ? grupper.map(([g, l]) => `<section class="mgrp"><h3>${g ? esc(g) : 'Løse noter'} <span class="mut">${l.length}</span>${g && gl.includes(g) ? ` <button class="pill" data-ren="${esc(g)}">Omdøb</button>` : ''}</h3><ul class="nlist">${l.map(n => `<li><div><b>${esc(n.t || (n.g && n.k ? lesTitel(n.k) : '') || n.x.trim().split(/\n/)[0].slice(0, 80))}</b><span class="nprev">${esc(n.x.slice(0, 220))}${n.x.length > 220 ? ' …' : ''}</span><span class="mut small">${n.k ? `<a href="${esc(kHref(n.k))}">${n.k.startsWith('f:') ? 'Åbn forelæsningen' : n.k.startsWith('u:') ? 'Åbn filen' : 'Åbn lektionen'}</a> · ` : ''}${naar(n.u)}</span></div><span class="mact"><button class="pill" data-ed="${n.id}">Ret</button><button class="pill" data-del="${n.id}">Slet</button></span></li>`).join('')}</ul></section>`).join('')
       : '<p class="mut">Du har ingen noter endnu. Skriv den første her, eller skriv direkte under en lektion. Noterne gemmes i browseren og på din profil, hvis du er logget ind.</p>'}
     </div></div>`;
   const F = $('#nF');
