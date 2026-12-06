@@ -1,8 +1,8 @@
-import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=18';
+import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=19';
 import { mount } from './viewer3d.js';
 import { eksamen } from './eksamen.js';
-import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=18';
-import { synopsis } from './synopsis.js?v=18';
+import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=19';
+import { synopsis } from './synopsis.js?v=19';
 startSprog();
 {
 const OB = window.OB;
@@ -20,6 +20,21 @@ const kilde = id => OB.PLANCHER[id]?.os ? 'Figur: OpenStax, Anatomy and Physiolo
 const KAPS = OB.KAPITLER.filter(k => k.klar && OB.LEKTIONER[k.id]);
 const KAP = Object.fromEntries(KAPS.map(k => [k.id, k]));
 const LES = id => OB.LEKTIONER[id];
+// Semestre: hvilke semestre hvert kapitel hører til. Man kan slå semestre til og fra (S.sem; ingen værdi = alle er slået til).
+// Fravalgte kapitler skjules, men er stadig i appen, og fremgangen bevares.
+const SEM = { bevaegelser: [1, 2], knogler: [1, 2], skulder: [1, 2], albue: [1, 2], hofte: [1, 2], fod: [1, 2], ryg: [1, 2], patologi: [1], fordoejelse: [2], kredslob: [3], fysiologi: [3] };
+const SEMS = [...new Set(Object.values(SEM).flat())].sort();
+const semOn = n => !Array.isArray(S.sem) || S.sem.includes(n);
+const kapSyn = k => !SEM[k.id] || SEM[k.id].some(semOn);
+const semBar = () => `<div class="sembar" role="group" aria-label="Semestre"><span class="mut">Mine semestre</span>${SEMS.map(n => `<button type="button" class="chip semc${semOn(n) ? ' on' : ''}" data-sem="${n}" aria-pressed="${semOn(n)}">${n}. semester</button>`).join('')}</div>`;
+function semWire() {
+  $$('[data-sem]').forEach(b => b.onclick = () => {
+    const n = +b.dataset.sem, cur = Array.isArray(S.sem) ? S.sem.slice() : SEMS.slice();
+    const nu = cur.includes(n) ? cur.filter(x => x !== n) : cur.concat(n);
+    S.sem = nu.length === 0 ? SEMS.slice() : nu.length === SEMS.length ? null : nu.sort();
+    save(); route();
+  });
+}
 const OVER = { ryg: ['trap', 'lat', 'rhomb', 'levsc', 'x:M. serratus posterior superior', 'x:M. serratus posterior inferior'], skulder: ['trap', 'delt', 'lat', 'pecmaj'], albue: ['brrad', 'prt', 'fcr', 'pl', 'fcu', 'ecrl', 'ecrb', 'ed', 'ecu', 'bic', 'tri', 'anc'] };
 const KEYS = {};
 for (const k of KAPS) {
@@ -34,10 +49,11 @@ const lessonDone = kap => LES(kap).filter((_, i) => S.done[`${kap}-${i + 1}`]).l
 
 // ---------- fremgang ----------
 const KEY = 'oevebord2';
-const DEF = { done: {}, quiz: {}, xp: 0, days: [], cards: {}, stats: {}, mine: [], noter: [], fnavn: {}, eksamen: '', sidst: '', scope: 'alt', scope3d: 'skulder' };
+const DEF = { sem: null, done: {}, quiz: {}, xp: 0, days: [], cards: {}, stats: {}, mine: [], noter: [], fnavn: {}, eksamen: '', sidst: '', scope: 'alt', scope3d: 'skulder' };
 let S = { ...DEF };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
 if (!KAP[S.scope3d] || !KAP[S.scope3d].r3d) S.scope3d = KAPS.find(k => k.r3d).id;
+if (!Array.isArray(S.sem) || !S.sem.length) S.sem = null;
 if (!Array.isArray(S.mine)) S.mine = [];
 if (!Array.isArray(S.noter)) S.noter = [];
 if (!S.fnavn || typeof S.fnavn !== 'object') S.fnavn = {};
@@ -181,7 +197,7 @@ for (const [k, n] of Object.entries(OB.NERVER)) {
 for (const k of KAPS) LES(k.id).forEach((l, n) => l.quiz.forEach((q, j) => CARDS.push({ id: `q:${k.id}-${n + 1}-${j}`, kaps: [k.id], q: esc(q.q), a: q.a[q.r], d: q.a.filter((_, x) => x !== q.r), x: q.x })));
 const CARD = Object.fromEntries(CARDS.map(c => [c.id, c]));
 const INT = [0, 1, 2, 4, 8, 16];
-const inScope = (c, sc) => sc === 'alt' || c.kaps.includes(sc);
+const inScope = (c, sc) => sc === 'alt' ? c.kaps.includes('egne') || c.kaps.some(id => kapSyn(KAP[id])) : c.kaps.includes(sc);
 // Egne kort: brugerens egne spørgsmål og svar. Gemmes i S.mine og følger med profilen. Øves som vendekort, man selv bedømmer.
 // AI-kort kan være quiz (t: 'quiz', d: forkerte svar), Find i 3D (t: '3d', m3: muskel) og have en planche fra Origo (pl).
 const myCards = () => (S.mine || []).map(m => m.t === 'quiz' && (m.d || []).length >= 3
@@ -264,6 +280,7 @@ function parseLesson(h) { const m = /^([a-z]+)-(\d+)$/.exec(h || ''); return m &
 
 function home() {
   let [kap, li] = parseLesson(S.sidst) || [KAPS[0].id, 0];
+  if (!kapSyn(KAP[kap])) [kap, li] = [(KAPS.find(kapSyn) || KAPS[0]).id, 0];
   const L = LES(kap), les = L[li], last = `${kap}-${li + 1}`, n = lessonDone(kap), pct = Math.round(n / L.length * 100);
   const due = dueList('alt').length;
   const days = S.eksamen ? Math.ceil((new Date(S.eksamen + 'T12:00:00') - new Date(dayStr() + 'T12:00:00')) / 864e5) : null;
@@ -295,12 +312,13 @@ function home() {
       <a class="btn line" href="#oev" id="goRep" style="margin-top:auto">Start runden</a>
     </div>
   </div>
-  <a class="exban" href="#eksamen"><span><span class="eyebrow">Eksamen · 2. semester</span><b>Regioner, generelle spørgsmål, fysiologi og prøveeksamen</b><span class="mut">Modelbesvarelser, stikord og mundtlig træning på tid.</span></span><span class="btn line">Åbn eksamen →</span></a>
-  <a class="exban" href="#synopsis"><span><span class="eyebrow">Eksamen · 2. semester · del 1</span><b>Synopsis-hjælper til holdtræning</b><span class="mut">Vælg målgruppe og træningsform, og få hjælp til synopsis og eksamination.</span></span><span class="btn line">Åbn hjælperen →</span></a>
-  <section aria-labelledby="kh" style="margin-bottom:34px"><h2 id="kh" style="margin-bottom:14px">Kapitler</h2><div class="kgrid">${OB.KAPITLER.map(kapCard).join('')}</div></section>
+  ${semOn(2) ? `<a class="exban" href="#eksamen"><span><span class="eyebrow">Eksamen · 2. semester</span><b>Regioner, generelle spørgsmål, fysiologi og prøveeksamen</b><span class="mut">Modelbesvarelser, stikord og mundtlig træning på tid.</span></span><span class="btn line">Åbn eksamen →</span></a>` : ''}
+  ${semOn(2) ? `<a class="exban" href="#synopsis"><span><span class="eyebrow">Eksamen · 2. semester · del 1</span><b>Synopsis-hjælper til holdtræning</b><span class="mut">Vælg målgruppe og træningsform, og få hjælp til synopsis og eksamination.</span></span><span class="btn line">Åbn hjælperen →</span></a>` : ''}
+  <section aria-labelledby="kh" style="margin-bottom:34px"><h2 id="kh" style="margin-bottom:14px">Kapitler</h2>${semBar()}<div class="kgrid">${OB.KAPITLER.filter(kapSyn).map(kapCard).join('')}</div></section>
   <section class="card" aria-labelledby="wh"><h2 id="wh" style="font-size:22px;margin-bottom:8px">Det driller dig lige nu</h2>${weak.length
     ? `<ul class="plain weak">${weak.map(([id, s]) => `<li><span>${CARD[id].q}</span><span>${s.w} forkert, ${s.r} rigtigt</span></li>`).join('')}</ul>`
     : `<p class="mut" style="margin:0">Her samler Origo det, du svarer forkert på, så du ved, hvad du skal øve. Tag en lektion eller en repetitionsrunde for at komme i gang.</p>`}</section>`;
+  semWire();
   $('#setEx').onclick = () => { const b = $('#exBox'); b.hidden = !b.hidden; if (!b.hidden) $('#exD').focus(); };
   $('#exOk').onclick = () => { S.eksamen = $('#exD').value; save(); home(); };
   $('#goRep').onclick = () => { S.scope = 'alt'; pmode = 'kort'; save(); };
@@ -308,7 +326,8 @@ function home() {
 
 function chapters() {
   app.innerHTML = `<div class="kick">Lær</div><h1 style="margin-bottom:8px">Kapitler</h1><p class="lead" style="margin-bottom:26px">Hvert kapitel er en række korte lektioner med plancher, 3D eller diagrammer, tekst, klinik og en test til sidst. Start med kapitel I, hvis anatomiens sprog er nyt for dig.</p>
-  <div class="kgrid">${OB.KAPITLER.map(kapCard).join('')}</div>`;
+  ${semBar()}<div class="kgrid">${OB.KAPITLER.filter(kapSyn).map(kapCard).join('')}</div>`;
+  semWire();
 }
 
 function chapter(kap) {
@@ -529,7 +548,7 @@ function quiz(kap, i) {
 // ---------- øv ----------
 let pmode = 'kort';
 function practice() {
-  const scopes = pmode === 'kort' ? [['alt', 'Alle kapitler'], ...(S.mine.length ? [['egne', 'Egne kort']] : []), ...KAPS.map(k => [k.id, k.titel])] : pmode === '3d' ? KAPS.filter(k => k.r3d).map(k => [k.id, k.titel]) : [];
+  const scopes = pmode === 'kort' ? [['alt', 'Alle kapitler'], ...(S.mine.length ? [['egne', 'Egne kort']] : []), ...KAPS.filter(kapSyn).map(k => [k.id, k.titel])] : pmode === '3d' ? KAPS.filter(k => k.r3d).map(k => [k.id, k.titel]) : [];
   const cur = pmode === 'kort' ? S.scope : S.scope3d;
   app.innerHTML = `<div class="prac"><div class="kick">Øv</div><h1>Øv dig</h1>
     <p class="lead">Repetitionen husker, hvad du kan, og spørger oftere om det, du glemmer. 3D-runden tester, om du kan genkende musklerne på modellen.</p>
