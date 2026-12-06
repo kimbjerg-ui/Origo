@@ -211,6 +211,7 @@ export async function mount(el, opts) {
     laegTilbage() { const lag = st.skraellet.pop(); if (lag) { lag.forEach(m => m.userData.skraellet = false); paint(); } return st.skraellet.length; },
     antalLag() { return st.skraellet.length; },
     keys() { return Object.keys(byKey).filter(k => !k.includes(':')); },
+    layerKeys(kinds) { return Object.keys(byKey).filter(k => k.includes(':') && byKey[k].some(m => kinds.includes(m.userData.kind))); },
     layer(name, on) { on ? st.lag.add(name) : st.lag.delete(name); paint(); return on; },
     layers() { return [...new Set(meshes.map(m => m.userData.layer).filter(Boolean))]; },
     model,
