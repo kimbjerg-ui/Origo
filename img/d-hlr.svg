@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" font-family="Arial, Helvetica, sans-serif" fill="#1C1A17">
+<rect width="800" height="520" fill="#FBF8F2"/>
+<text x="400" y="34" text-anchor="middle" font-family="Georgia, serif" font-size="24" font-weight="bold">Hjerte-lunge-redning: fire handlinger</text>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4A443D"/></marker></defs>
+<g font-size="14" text-anchor="middle">
+<rect x="30" y="70" width="170" height="200" rx="12" fill="#fff" stroke="#DDD3C4" stroke-width="2"/><circle cx="115" cy="104" r="20" fill="#B23A1E"/><text x="115" y="111" fill="#fff" font-size="19" font-weight="bold">1</text><text x="115" y="150" font-weight="bold">Se og ryst</text><text x="115" y="176" font-size="12.5">Reagerer personen</text><text x="115" y="194" font-size="12.5">ikke på tiltale og</text><text x="115" y="212" font-size="12.5">rusk i skuldrene?</text>
+<rect x="215" y="70" width="170" height="200" rx="12" fill="#fff" stroke="#DDD3C4" stroke-width="2"/><circle cx="300" cy="104" r="20" fill="#B23A1E"/><text x="300" y="111" fill="#fff" font-size="19" font-weight="bold">2</text><text x="300" y="150" font-weight="bold">Ring 112</text><text x="300" y="176" font-size="12.5">Højttaler på, så</text><text x="300" y="194" font-size="12.5">du kan have</text><text x="300" y="212" font-size="12.5">hænderne fri</text>
+<rect x="400" y="70" width="170" height="200" rx="12" fill="#fff" stroke="#DDD3C4" stroke-width="2"/><circle cx="485" cy="104" r="20" fill="#B23A1E"/><text x="485" y="111" fill="#fff" font-size="19" font-weight="bold">3</text><text x="485" y="150" font-weight="bold">Tryk</text><text x="485" y="176" font-size="12.5">Nederste halvdel af</text><text x="485" y="194" font-size="12.5">brystbenet, 5–6 cm</text><text x="485" y="212" font-size="12.5">dybt, 100–120 i</text><text x="485" y="230" font-size="12.5">minuttet</text>
+<rect x="585" y="70" width="185" height="200" rx="12" fill="#fff" stroke="#DDD3C4" stroke-width="2"/><circle cx="677" cy="104" r="20" fill="#B23A1E"/><text x="677" y="111" fill="#fff" font-size="19" font-weight="bold">4</text><text x="677" y="150" font-weight="bold">Hjertestarter</text><text x="677" y="176" font-size="12.5">Hent og tænd den,</text><text x="677" y="194" font-size="12.5">og følg stemmen.</text><text x="677" y="212" font-size="12.5">Fortsæt, til hjælpen</text><text x="677" y="230" font-size="12.5">tager over</text>
+</g>
+<g stroke="#4A443D" stroke-width="2.5" marker-end="url(#a)"><line x1="202" y1="170" x2="212" y2="170"/><line x1="387" y1="170" x2="397" y2="170"/><line x1="572" y1="170" x2="582" y2="170"/></g>
+<g>
+<rect x="30" y="300" width="740" height="90" rx="12" fill="#fff" stroke="#B23A1E" stroke-width="2"/>
+<text x="400" y="332" text-anchor="middle" font-size="18" font-weight="bold" fill="#B23A1E">Forhold mellem tryk og indblæsninger: 30 : 2</text>
+<g fill="#B23A1E"><rect x="60" y="350" width="10" height="26"/><rect x="76" y="350" width="10" height="26"/><rect x="92" y="350" width="10" height="26"/><rect x="108" y="350" width="10" height="26"/><rect x="124" y="350" width="10" height="26"/><rect x="140" y="350" width="10" height="26"/><rect x="156" y="350" width="10" height="26"/><rect x="172" y="350" width="10" height="26"/><rect x="188" y="350" width="10" height="26"/><rect x="204" y="350" width="10" height="26"/></g>
+<text x="230" y="368" font-size="13" fill="#1C1A17">30 tryk, uden pauser</text>
+<g fill="#2F5F9E"><circle cx="420" cy="363" r="11"/><circle cx="450" cy="363" r="11"/></g>
+<text x="474" y="368" font-size="13">2 indblæsninger, højst 10 sekunders pause</text>
+</g>
+<g font-size="12.5" fill="#4A443D"><text x="40" y="430">Start med tryk. Er du usikker, eller har du ikke lært indblæsning, så giv kun tryk uden pause.</text>
+<text x="40" y="452">Alle kan bruge en hjertestarter. Den vurderer selv, om der skal gives stød.</text>
+<text x="40" y="500" font-size="12">Skematisk tegning: Origo. Tjek altid mod den aktuelle vejledning fra Dansk Råd for Genoplivning.</text></g>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" font-family="Arial, Helvetica, sans-serif" fill="#1C1A17">
+<rect width="800" height="520" fill="#FBF8F2"/>
+<text x="400" y="34" text-anchor="middle" font-family="Georgia, serif" font-size="24" font-weight="bold">Hvad sker der, når en celle bliver skadet?</text>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4A443D"/></marker></defs>
+<g font-size="14" text-anchor="middle">
+<rect x="200" y="62" width="400" height="70" rx="10" fill="#fff" stroke="#1C1A17" stroke-width="2"/>
+<text x="400" y="88" font-weight="bold">Skadelig påvirkning</text><text x="400" y="108" font-size="12.5">Iltmangel, mekanisk kraft, varme, kemikalier, infektion</text>
+</g>
+<g stroke="#4A443D" stroke-width="2.5" marker-end="url(#a)"><line x1="300" y1="134" x2="220" y2="190"/><line x1="500" y1="134" x2="580" y2="190"/></g>
+<g font-size="14" text-anchor="middle">
+<rect x="60" y="192" width="300" height="104" rx="10" fill="#fff" stroke="#2F5F9E" stroke-width="2"/>
+<text x="210" y="218" font-weight="bold" fill="#2F5F9E">Reversibel skade</text><text x="210" y="240" font-size="12.5">Cellen svulmer, fordi pumperne svigter.</text><text x="210" y="258" font-size="12.5">Fjernes årsagen i tide, kan cellen komme sig.</text><text x="210" y="278" font-size="12.5" fill="#4A443D">Fx muskel efter kort tids iltmangel</text>
+<rect x="440" y="192" width="300" height="104" rx="10" fill="#fff" stroke="#B23A1E" stroke-width="2"/>
+<text x="590" y="218" font-weight="bold" fill="#B23A1E">Irreversibel skade</text><text x="590" y="240" font-size="12.5">Membranen brister, og cellen dør.</text><text x="590" y="258" font-size="12.5">Her er der ingen vej tilbage.</text><text x="590" y="278" font-size="12.5" fill="#4A443D">Fx hjertemuskel efter længere iltmangel</text>
+</g>
+<g stroke="#4A443D" stroke-width="2.5" marker-end="url(#a)"><line x1="590" y1="298" x2="590" y2="338"/></g>
+<g font-size="14" text-anchor="middle">
+<rect x="440" y="340" width="300" height="86" rx="10" fill="#fff" stroke="#B23A1E" stroke-width="2"/>
+<text x="590" y="366" font-weight="bold" fill="#B23A1E">Nekrose</text><text x="590" y="388" font-size="12.5">Uplanlagt celledød. Indholdet siver ud</text><text x="590" y="406" font-size="12.5">og udløser inflammation.</text>
+<rect x="60" y="340" width="300" height="86" rx="10" fill="#fff" stroke="#7A6A3A" stroke-width="2"/>
+<text x="210" y="366" font-weight="bold" fill="#7A6A3A">Apoptose, til sammenligning</text><text x="210" y="388" font-size="12.5">Planlagt og kontrolleret celledød. Normal</text><text x="210" y="406" font-size="12.5">del af vævets fornyelse. Ingen inflammation.</text>
+</g>
+<g font-size="12" fill="#4A443D"><text x="40" y="470">Det afgørende er, hvor længe skaden varer, og hvor stor den er. Kort iltmangel kan overleves, lang kan ikke.</text><text x="40" y="500">Skematisk tegning: Origo.</text></g>
+</svg>

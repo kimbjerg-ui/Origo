@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" font-family="Arial, Helvetica, sans-serif" fill="#1C1A17">
+<rect width="800" height="520" fill="#FBF8F2"/>
+<text x="400" y="34" text-anchor="middle" font-family="Georgia, serif" font-size="24" font-weight="bold">Vævets heling i fire faser</text>
+<text x="400" y="62" text-anchor="middle" font-size="13" fill="#4A443D">Fasernes længde er cirka. De glider over i hinanden og varierer med vævstype.</text>
+<rect x="30" y="90" width="175" height="320" rx="8" fill="#fff" stroke="#DDD3C4" stroke-width="2"/><rect x="30" y="90" width="175" height="8" fill="#B23A1E"/>
+<text x="42" y="126" font-size="14" font-weight="bold" fill="#B23A1E">Fase 1</text><text x="42" y="150" font-size="17" font-weight="bold">Hæmostase</text><text x="42" y="172" font-size="12.5" fill="#4A443D">Minutter til timer</text>
+<text x="42" y="210" font-size="13">Kar trækker sig</text>
+<text x="42" y="229" font-size="13">sammen.</text>
+<text x="42" y="260" font-size="13">Blodplader klumper</text>
+<text x="42" y="279" font-size="13">og fibrin danner en</text>
+<text x="42" y="298" font-size="13">prop.</text>
+<rect x="225" y="90" width="175" height="320" rx="8" fill="#fff" stroke="#DDD3C4" stroke-width="2"/><rect x="225" y="90" width="175" height="8" fill="#B23A1E"/>
+<text x="237" y="126" font-size="14" font-weight="bold" fill="#B23A1E">Fase 2</text><text x="237" y="150" font-size="17" font-weight="bold">Inflammation</text><text x="237" y="172" font-size="12.5" fill="#4A443D">Dag 0 til ca. 4</text>
+<text x="237" y="210" font-size="13">Neutrofile renser.</text>
+<text x="237" y="229" font-size="13">Makrofager rydder</text>
+<text x="237" y="248" font-size="13">op og sender</text>
+<text x="237" y="267" font-size="13">vækstsignaler.</text>
+<text x="237" y="298" font-size="13">Tegn: rødme, varme,</text>
+<text x="237" y="317" font-size="13">hævelse, smerte.</text>
+<rect x="420" y="90" width="175" height="320" rx="8" fill="#fff" stroke="#DDD3C4" stroke-width="2"/><rect x="420" y="90" width="175" height="8" fill="#2F5F9E"/>
+<text x="432" y="126" font-size="14" font-weight="bold" fill="#2F5F9E">Fase 3</text><text x="432" y="150" font-size="17" font-weight="bold">Proliferation</text><text x="432" y="172" font-size="12.5" fill="#4A443D">Dag 4 til ca. 3 uger</text>
+<text x="432" y="210" font-size="13">Fibroblaster danner</text>
+<text x="432" y="229" font-size="13">kollagen (type III).</text>
+<text x="432" y="248" font-size="13">Nye kar vokser ind.</text>
+<text x="432" y="279" font-size="13">Granulationsvæv</text>
+<text x="432" y="298" font-size="13">fylder såret, og det</text>
+<text x="432" y="317" font-size="13">trækker sig sammen.</text>
+<rect x="615" y="90" width="175" height="320" rx="8" fill="#fff" stroke="#DDD3C4" stroke-width="2"/><rect x="615" y="90" width="175" height="8" fill="#7A6A3A"/>
+<text x="627" y="126" font-size="14" font-weight="bold" fill="#7A6A3A">Fase 4</text><text x="627" y="150" font-size="17" font-weight="bold">Ombygning</text><text x="627" y="172" font-size="12.5" fill="#4A443D">Uger til over et år</text>
+<text x="627" y="210" font-size="13">Kollagen type III</text>
+<text x="627" y="229" font-size="13">erstattes af type I.</text>
+<text x="627" y="248" font-size="13">Fibrene orienteres</text>
+<text x="627" y="267" font-size="13">efter belastning.</text>
+<text x="627" y="298" font-size="13">Arvævet bliver stærkere,</text>
+<text x="627" y="317" font-size="13">men sjældent helt som</text>
+<text x="627" y="336" font-size="13">det oprindelige.</text>
+<text x="40" y="446" font-size="14" font-weight="bold">Hvad det betyder i klinikken</text>
+<text x="40" y="468" font-size="12.5" fill="#4A443D">Belastning i fase 3 og 4 styrer, hvordan arvævet bliver. For lidt belastning giver svagt, uorganiseret væv.</text>
+<text x="40" y="486" font-size="12.5" fill="#4A443D">For meget og for tidligt kan gentage skaden.</text><text x="40" y="508" font-size="12" fill="#4A443D">Skematisk tegning: Origo.</text></svg>
