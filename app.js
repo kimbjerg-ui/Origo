@@ -1,8 +1,8 @@
-import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=17';
+import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=18';
 import { mount } from './viewer3d.js';
 import { eksamen } from './eksamen.js';
-import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=17';
-import { synopsis } from './synopsis.js?v=17';
+import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=18';
+import { synopsis } from './synopsis.js?v=18';
 startSprog();
 {
 const OB = window.OB;

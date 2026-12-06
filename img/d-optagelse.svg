@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" font-family="Arial, Helvetica, sans-serif" fill="#1C1A17">
+<rect width="800" height="520" fill="#FBF8F2"/>
+<text x="400" y="34" text-anchor="middle" font-family="Georgia, serif" font-size="24" font-weight="bold">Fordøjelse af de tre makronæringsstoffer</text>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4A443D"/></marker></defs>
+<rect x="30" y="64" width="235" height="40" rx="8" fill="#2F5F9E"/><text x="147" y="90" text-anchor="middle" font-size="17" font-weight="bold" fill="#fff">Kulhydrat</text>
+<rect x="30" y="122" width="235" height="62" rx="8" fill="#fff" stroke="#DDD3C4" stroke-width="2"/><text x="42" y="146" font-size="13">Amylase (spyt og</text><text x="42" y="164" font-size="13">bugspytkirtel)</text>
+<line x1="147" y1="186" x2="147" y2="202" stroke="#4A443D" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="30" y="206" width="235" height="62" rx="8" fill="#fff" stroke="#DDD3C4" stroke-width="2"/><text x="42" y="230" font-size="13">Kulhydratenzymer i tyndtarmens</text><text x="42" y="248" font-size="13">væg</text>
+<line x1="147" y1="270" x2="147" y2="286" stroke="#4A443D" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="30" y="290" width="235" height="62" rx="8" fill="#fff" stroke="#DDD3C4" stroke-width="2"/><text x="42" y="314" font-size="13">Glukose, fruktose, galaktose</text>
+<line x1="147" y1="354" x2="147" y2="370" stroke="#4A443D" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="30" y="374" width="235" height="62" rx="8" fill="#fff" stroke="#DDD3C4" stroke-width="2"/><text x="42" y="398" font-size="13">Optages i blodet og går til</text><text x="42" y="416" font-size="13">leveren</text>
+<rect x="285" y="64" width="235" height="40" rx="8" fill="#B23A1E"/><text x="402" y="90" text-anchor="middle" font-size="17" font-weight="bold" fill="#fff">Protein</text>
+<rect x="285" y="122" width="235" height="62" rx="8" fill="#fff" stroke="#DDD3C4" stroke-width="2"/><text x="297" y="146" font-size="13">Saltsyre og pepsin i</text><text x="297" y="164" font-size="13">mavesækken</text>
+<line x1="402" y1="186" x2="402" y2="202" stroke="#4A443D" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="285" y="206" width="235" height="62" rx="8" fill="#fff" stroke="#DDD3C4" stroke-width="2"/><text x="297" y="230" font-size="13">Enzymer fra bugspytkirtlen og</text><text x="297" y="248" font-size="13">tarmen</text>
+<line x1="402" y1="270" x2="402" y2="286" stroke="#4A443D" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="285" y="290" width="235" height="62" rx="8" fill="#fff" stroke="#DDD3C4" stroke-width="2"/><text x="297" y="314" font-size="13">Aminosyrer og små peptider</text>
+<line x1="402" y1="354" x2="402" y2="370" stroke="#4A443D" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="285" y="374" width="235" height="62" rx="8" fill="#fff" stroke="#DDD3C4" stroke-width="2"/><text x="297" y="398" font-size="13">Optages i blodet og går til</text><text x="297" y="416" font-size="13">leveren</text>
+<rect x="540" y="64" width="235" height="40" rx="8" fill="#7A6A3A"/><text x="657" y="90" text-anchor="middle" font-size="17" font-weight="bold" fill="#fff">Fedt</text>
+<rect x="540" y="122" width="235" height="62" rx="8" fill="#fff" stroke="#DDD3C4" stroke-width="2"/><text x="552" y="146" font-size="13">Galde emulgerer fedtet</text>
+<line x1="657" y1="186" x2="657" y2="202" stroke="#4A443D" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="540" y="206" width="235" height="62" rx="8" fill="#fff" stroke="#DDD3C4" stroke-width="2"/><text x="552" y="230" font-size="13">Lipase fra bugspytkirtlen</text>
+<line x1="657" y1="270" x2="657" y2="286" stroke="#4A443D" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="540" y="290" width="235" height="62" rx="8" fill="#fff" stroke="#DDD3C4" stroke-width="2"/><text x="552" y="314" font-size="13">Fedtsyrer og monoglycerider</text>
+<line x1="657" y1="354" x2="657" y2="370" stroke="#4A443D" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="540" y="374" width="235" height="62" rx="8" fill="#fff" stroke="#DDD3C4" stroke-width="2"/><text x="552" y="398" font-size="13">Samles igen og går via lymfen</text><text x="552" y="416" font-size="13">til blodet</text>
+<text x="30" y="494" font-size="13" fill="#1C1A17" font-weight="bold">Fedtopløselige vitaminer (A, D, E og K) optages sammen med fedtet.</text><text x="30" y="512" font-size="12" fill="#4A443D">Skematisk tegning: Origo.</text></svg>

@@ -184,7 +184,8 @@ export const EXACT = {
   // chapter titles (the lessons themselves are still in Danish)
   'Bevægelser og planer': 'Movements and planes', 'Knogler og led': 'Bones and joints', 'Skulderen': 'The shoulder', 'Albue, underarm og hånd': 'Elbow, forearm and hand',
   'Hofte og knæ': 'Hip and knee', 'Underben, fod og ankel': 'Lower leg, foot and ankle', 'Ryg, bug og hals': 'Back, abdomen and neck', 'Hjerte, lunger og kredsløb': 'Heart, lungs and circulation',
-  'Fysiologi under arbejde': 'Physiology at work', 'Patologi og farmakologi': 'Pathology and pharmacology', 'Fod og ankel': 'Foot and ankle',
+  'Fysiologi under arbejde': 'Physiology at work', 'Patologi og farmakologi': 'Pathology and pharmacology',
+  'Fordøjelse og ernæring': 'Digestion and nutrition', 'Fod og ankel': 'Foot and ankle',
   'Hele skelettet': 'Whole skeleton', 'Højre arm': 'Right arm', 'Højre ben': 'Right leg', 'Højre skulder': 'Right shoulder', 'Højre underben og fod': 'Right lower leg and foot', 'Krop og nakke': 'Trunk and neck',
   // own files
   'Det gamle PowerPoint-format (.ppt) kan ikke læses. Åbn filen i PowerPoint, vælg Gem som og gem som .pptx eller PDF.': 'The old PowerPoint format (.ppt) cannot be read. Open the file in PowerPoint, choose Save As and save it as .pptx or PDF.',
