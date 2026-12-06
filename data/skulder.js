@@ -76,7 +76,8 @@ OB.KAPITLER = [
   { id: 'ryg', nr: 'VII', titel: 'Ryg, bug og hals', klar: false },
   { id: 'kredslob', nr: 'VIII', titel: 'Hjerte, lunger og kredsløb', klar: false },
   { id: 'fysiologi', nr: 'IX', titel: 'Fysiologi under arbejde', klar: false },
-  { id: 'patologi', nr: 'X', titel: 'Patologi og farmakologi', klar: false }
+  { id: 'patologi', nr: 'X', titel: 'Patologi og farmakologi', klar: false },
+  { id: 'fordoejelse', nr: 'XI', titel: 'Fordøjelse og ernæring', klar: false }
 ];
 
 OB.LEKTIONER = {

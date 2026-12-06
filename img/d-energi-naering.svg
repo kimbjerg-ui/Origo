@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" font-family="Arial, Helvetica, sans-serif" fill="#1C1A17">
+<rect width="800" height="520" fill="#FBF8F2"/>
+<text x="400" y="34" text-anchor="middle" font-family="Georgia, serif" font-size="24" font-weight="bold">Energi i maden og energi, du bruger</text>
+<text x="40" y="70" font-size="16" font-weight="bold">Energiindhold pr. gram</text>
+<text x="40" y="112" font-size="14">Fedt</text><rect x="130" y="90" width="333" height="32" rx="6" fill="#7A6A3A"/><text x="469" y="112" font-size="13" font-weight="bold">37 kJ</text>
+<text x="40" y="158" font-size="14">Alkohol</text><rect x="130" y="136" width="261" height="32" rx="6" fill="#4A443D"/><text x="397" y="158" font-size="13" font-weight="bold">29 kJ</text>
+<text x="40" y="204" font-size="14">Kulhydrat</text><rect x="130" y="182" width="153" height="32" rx="6" fill="#2F5F9E"/><text x="289" y="204" font-size="13" font-weight="bold">17 kJ</text>
+<text x="40" y="250" font-size="14">Protein</text><rect x="130" y="228" width="153" height="32" rx="6" fill="#B23A1E"/><text x="289" y="250" font-size="13" font-weight="bold">17 kJ</text>
+<text x="130" y="286" font-size="12" fill="#4A443D">1 kcal er omtrent 4,2 kJ. Kulhydrat og protein giver ca. 4 kcal pr. gram, fedt ca. 9.</text>
+<text x="40" y="322" font-size="16" font-weight="bold">Hvad energien bruges til på en almindelig dag</text>
+<rect x="40" y="340" width="468.0" height="46" fill="#2F5F9E"/><text x="274.0" y="368" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">Hvilestofskifte</text><text x="274.0" y="406" text-anchor="middle" font-size="12" fill="#1C1A17">ca. 60–70 %</text>
+<rect x="508.0" y="340" width="180.0" height="46" fill="#B23A1E"/><text x="598.0" y="368" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">Aktivitet</text><text x="598.0" y="406" text-anchor="middle" font-size="12" fill="#1C1A17">varierer</text>
+<rect x="688.0" y="340" width="72.0" height="46" fill="#7A6A3A"/><text x="724.0" y="368" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">Fordøjelse</text><text x="724.0" y="406" text-anchor="middle" font-size="12" fill="#1C1A17">ca. 10 %</text>
+<text x="40" y="450" font-size="13" font-weight="bold">Energibehov = hvilestofskifte × aktivitetsfaktor (PAL)</text><text x="40" y="470" font-size="12.5" fill="#4A443D">Fx 7 MJ × 1,7 = ca. 12 MJ i døgnet. Fordelingen er skematisk og afhænger af aktivitet.</text><text x="40" y="505" font-size="12" fill="#4A443D">Skematisk tegning: Origo.</text></svg>
