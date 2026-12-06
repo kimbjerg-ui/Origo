@@ -1,8 +1,8 @@
-import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=20';
+import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=21';
 import { mount } from './viewer3d.js';
 import { eksamen } from './eksamen.js';
-import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=20';
-import { synopsis } from './synopsis.js?v=20';
+import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=21';
+import { synopsis } from './synopsis.js?v=21';
 startSprog();
 {
 const OB = window.OB;
@@ -52,7 +52,7 @@ const KEY = 'oevebord2';
 const DEF = { sem: null, done: {}, quiz: {}, xp: 0, days: [], cards: {}, stats: {}, mine: [], noter: [], fnavn: {}, eksamen: '', sidst: '', scope: 'alt', scope3d: 'skulder' };
 let S = { ...DEF };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
-if (!KAP[S.scope3d] || !KAP[S.scope3d].r3d) S.scope3d = KAPS.find(k => k.r3d).id;
+if (S.scope3d !== 'alle' && (!KAP[S.scope3d] || !KAP[S.scope3d].r3d)) S.scope3d = KAPS.find(k => k.r3d).id;
 if (!Array.isArray(S.sem) || !S.sem.length) S.sem = null;
 if (!Array.isArray(S.mine)) S.mine = [];
 if (!Array.isArray(S.noter)) S.noter = [];
@@ -548,7 +548,7 @@ function quiz(kap, i) {
 // ---------- øv ----------
 let pmode = 'kort';
 function practice() {
-  const scopes = pmode === 'kort' ? [['alt', 'Alle kapitler'], ...(S.mine.length ? [['egne', 'Egne kort']] : []), ...KAPS.filter(kapSyn).map(k => [k.id, k.titel])] : pmode === '3d' || pmode === 'anat' ? KAPS.filter(k => k.r3d && kapSyn(k)).map(k => [k.id, k.titel]) : [];
+  const scopes = pmode === 'kort' ? [['alt', 'Alle kapitler'], ...(S.mine.length ? [['egne', 'Egne kort']] : []), ...KAPS.filter(kapSyn).map(k => [k.id, k.titel])] : pmode === '3d' || pmode === 'anat' ? [...(pmode === 'anat' ? [['alle', 'Alle kapitler']] : []), ...KAPS.filter(k => k.r3d && kapSyn(k)).map(k => [k.id, k.titel])] : [];
   if ((pmode === '3d' || pmode === 'anat') && scopes.length && !scopes.some(([id]) => id === S.scope3d)) S.scope3d = scopes[0][0];
   const cur = pmode === 'kort' ? S.scope : S.scope3d;
   app.innerHTML = `<div class="prac"><div class="kick">Øv</div><h1>Øv dig</h1>
@@ -708,56 +708,80 @@ let alvl = 1;
 const LVL = [[1, '1 · Vælg navnet'], [2, '2 · Skriv navnet'], [3, '3 · Beskriv']];
 const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
 const anatNavn = k => OB.MUSKLER[k]?.n || OB.KNOGLER[k]?.n || nameOf(k);
-const anatNavne = k => [OB.MUSKLER[k]?.n, OB.KNOGLER[k]?.n, OB.KNOGLER[k]?.da, ...(window.BONE_NAMES?.[k] || [])].filter(Boolean);
+const anatNavne = k => k.includes(':') ? [nameOf(k)] : [OB.MUSKLER[k]?.n, OB.KNOGLER[k]?.n, OB.KNOGLER[k]?.da, ...(window.BONE_NAMES?.[k] || [])].filter(Boolean);
 function navnOk(svar, k) {
   const t = normNavn(svar); if (t.length < 3) return false;
   return anatNavne(k).map(normNavn).filter(Boolean).some(n => lev(t, n) <= (n.length >= 12 ? 2 : n.length >= 6 ? 1 : 0));
 }
+const nerveOf = k => k.startsWith('n:') ? Object.entries(OB.NERVER).find(([, n]) => normNavn(n.n) === normNavn(nameOf(k))) : null;
+const isNerve = k => k.startsWith('n:'), isKar = k => /^[av]:/.test(k);
 async function anatQuiz(kap) {
-  const K = KAP[kap], body = $('#pBody');
+  const body = $('#pBody'), ks = kap === 'alle' ? KAPS.filter(k => k.r3d && kapSyn(k)) : [KAP[kap]];
   body.innerHTML = `<div class="lvls" role="group" aria-label="Niveau">${LVL.map(([n, t]) => `<button class="pill" data-l="${n}" aria-pressed="${n === alvl}">${t}</button>`).join('')}</div>
     <div class="fig"><div class="v3" id="fv"></div><div class="v3bar"><button class="pill" data-v="front">Forfra</button><button class="pill" data-v="back">Bagfra</button><button class="pill" data-v="right">Fra siden</button></div></div>
     <div class="card quiz" id="fq" style="margin-top:16px"><span class="mut">Henter modellen …</span></div>`;
   $('.lvls').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { alvl = +b.dataset.l; anatQuiz(kap); } };
-  const alle = K.r3d.filter(k => k !== 'subcl' && (OB.MUSKLER[k] || OB.KNOGLER[k] || window.BONE_NAMES?.[k]));
-  const pool = alvl === 3 ? alle.filter(k => OB.MUSKLER[k] || OB.KNOGLER[k]?.punkter) : alle;
-  const v = await mount($('#fv'), { both: K.both, vis: K.r3d, fokus: [], frameKeys: K.f3d, view: K.view3d || 'front', name: nameOf });
-  if (!v) { $('#fq').innerHTML = '<span class="mut">3D-modellen kunne ikke hentes.</span>'; return; }
-  v.quiz = true;
-  $('.v3bar').onclick = e => { const b = e.target.closest('[data-v]'); if (b) v.view(b.dataset.v); };
-  const st = { t: null, ph: 'q', ok: 0, all: 0, opts: [], navnOk: false, svar: '' };
-  const gr = (k, ok) => { for (const f of ['o', 'i', 'inn']) if (CARD[`m:${k}:${f}`]) grade(`m:${k}:${f}`, ok); };
-  function next() {
+  let K = null, v = null, pool = [];
+  const st = { t: null, ph: 'q', ok: 0, all: 0, opts: [], navnOk: false, svar: '', mine: [] };
+  const aktiv = () => !!(app.querySelector('#fq') && $('#fv')?.isConnected);
+  async function load(Kn) {
+    if (K === Kn) return true;
+    v?.dispose?.(); v = null; K = Kn;
+    v = await mount($('#fv'), { both: K.both, vis: K.r3d, fokus: [], frameKeys: K.f3d, view: K.view3d || 'front', name: nameOf });
+    if (!v) return false;
+    v.quiz = true;
+    const baser = K.r3d.filter(k => k !== 'subcl' && (OB.MUSKLER[k] || OB.KNOGLER[k] || window.BONE_NAMES?.[k]));
+    const lag = v.layerKeys(['n', 'a', 'v']).filter(k => isNerve(k) ? (alvl < 3 || nerveOf(k)) : true);
+    const alt = baser.concat(lag);
+    pool = alvl === 3 ? alt.filter(k => OB.MUSKLER[k] || OB.KNOGLER[k]?.punkter || nerveOf(k)) : alt;
+    return true;
+  }
+  $('.v3bar').onclick = e => { const b = e.target.closest('[data-v]'); if (b && v) v.view(b.dataset.v); };
+  const gr = (k, ok) => {
+    const n = nerveOf(k);
+    if (n) { if (CARD[`n:${n[0]}`]) grade(`n:${n[0]}`, ok); return; }
+    for (const f of ['o', 'i', 'inn']) if (CARD[`m:${k}:${f}`]) grade(`m:${k}:${f}`, ok);
+  };
+  async function next() {
+    if (!aktiv()) return;
+    $('#fq').innerHTML = '<span class="mut">Henter modellen …</span>';
+    if (!(await load(ks[Math.random() * ks.length | 0]))) { $('#fq').innerHTML = '<span class="mut">3D-modellen kunne ikke hentes.</span>'; return; }
+    if (!aktiv() || !pool.length) { if (aktiv()) $('#fq').innerHTML = '<span class="mut">Der er ingen strukturer på dette niveau i det valgte kapitel.</span>'; return; }
     let t; do { t = pool[Math.random() * pool.length | 0]; } while (t === st.t && pool.length > 1);
-    st.t = t; st.ph = 'q'; st.navnOk = false; st.svar = '';
-    const same = pool.filter(k => k !== t && !!OB.MUSKLER[k] === !!OB.MUSKLER[t]);
+    st.t = t; st.ph = 'q'; st.navnOk = false; st.svar = ''; st.mine = [];
+    const sort = k => isNerve(k) ? 'n' : isKar(k) ? 'k' : OB.MUSKLER[k] ? 'm' : 'b';
+    const same = pool.filter(k => k !== t && sort(k) === sort(t));
     st.opts = opts4(anatNavn(t), (same.length >= 3 ? same : pool.filter(k => k !== t)).map(anatNavn));
-    v.select(t); v.view((K.front || []).includes(t) ? 'front' : 'back');
+    v.layer('n', isNerve(t)); v.layer('kar', isKar(t));
+    v.select(t, isNerve(t) || isKar(t)); if (!isNerve(t) && !isKar(t)) v.view((K.front || []).includes(t) ? 'front' : 'back');
     draw();
   }
   const plBtn = t => { const id = planteFor(t); return id ? `<button class="btn ghost" data-pl="${id}" type="button">Se planchen</button>` : ''; };
   function facit(t) {
-    const m = OB.MUSKLER[t], b = OB.KNOGLER[t];
+    const m = OB.MUSKLER[t], b = OB.KNOGLER[t], n = nerveOf(t)?.[1];
     if (m) return `<b>${esc(m.n)}</b><br>Udspring: ${esc(m.o)}<br>Hæfte: ${esc(m.i)}<br>Innervation: ${esc(m.inn)} (${esc(m.rod)})<br>Funktion: ${esc(m.f)}`;
+    if (n) return `<b>${esc(n.n)}</b><br>Udspring: ${esc(n.fra)} (${esc(n.rod)})<br>Innerverer: ${esc(n.til)}<br>${esc(n.note)}`;
     return `<b>${esc(anatNavn(t))}</b>${b?.da ? ' (' + esc(b.da) + ')' : ''}${b?.punkter ? '<br>Punkter og fremspring: ' + b.punkter.map(esc).join(', ') : ''}`;
   }
+  const felter = t => OB.MUSKLER[t] ? ['Udspring', 'Hæfte', 'Innervation', 'Funktion'] : nerveOf(t) ? ['Udspring (plexus eller rod)', 'Hvad innerverer den?'] : ['Fremspring og punkter, du kan nævne'];
+  const hvad = t => isNerve(t) ? 'nerve' : isKar(t) ? 'blodkar' : 'struktur';
   function done(ok) { st.all++; if (ok) st.ok++; touch(ok ? 10 : 0); }
   function draw() {
-    const t = st.t, m = OB.MUSKLER[t], navnQ = alvl === 1 ? 'Hvad hedder den markerede struktur?' : alvl === 2 ? 'Skriv, hvad den markerede struktur hedder' : st.ph === 'q' || st.ph === 'nm' ? 'Trin 1: Hvad hedder den markerede struktur?' : `Trin 2: Beskriv ${esc(anatNavn(t))}`;
+    const t = st.t, m = OB.MUSKLER[t], x = hvad(t), navnQ = alvl === 1 ? `Hvad hedder den markerede ${x}?` : alvl === 2 ? `Skriv, hvad den markerede ${x} hedder` : st.ph === 'q' || st.ph === 'nm' ? `Trin 1: Hvad hedder den markerede ${x}?` : `Trin 2: Beskriv ${esc(anatNavn(t))}`;
     let h = `<div class="qhead"><span class="eyebrow">${navnQ}</span><span class="mut small">${st.ok} af ${st.all} rigtige</span></div>`;
     if (st.ph === 'q' && alvl === 1) h += `<div class="opts">${st.opts.map((o, j) => `<button class="opt" data-o="${j}">${esc(o)}</button>`).join('')}</div><div><button class="btn ghost" id="fn">Spring over</button></div>`;
-    else if (st.ph === 'q') h += `<form id="nf" class="anf"><label class="sr" for="ni">Navn</label><input id="ni" class="anin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Skriv navnet, fx ${OB.MUSKLER[t] ? 'supraspinatus' : 'scapula'}"><button class="btn acc" type="submit">Tjek</button><button class="btn ghost" type="button" id="hint">Hint</button><button class="btn ghost" type="button" id="fn">Spring over</button></form><p class="note" id="hnt" style="margin:0" hidden></p>`;
+    else if (st.ph === 'q') h += `<form id="nf" class="anf"><label class="sr" for="ni">Navn</label><input id="ni" class="anin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Skriv navnet, fx ${isNerve(t) ? 'axillaris' : OB.MUSKLER[t] ? 'supraspinatus' : 'scapula'}"><button class="btn acc" type="submit">Tjek</button><button class="btn ghost" type="button" id="hint">Hint</button><button class="btn ghost" type="button" id="fn">Spring over</button></form><p class="note" id="hnt" style="margin:0" hidden></p>`;
     else if (st.ph === 'nm') {
       const ok = st.navnOk;
       h += `<div class="expl${ok ? '' : ' bad'}"><b>${ok ? 'Rigtigt.' : 'Ikke helt.'}</b> ${ok ? '' : `Du skrev “${esc(st.svar)}”. `}Det er ${esc(anatNavn(t))}.</div>${ok ? '' : '<button class="btn ghost" id="cnt" type="button">Jeg havde ret, bare stavet anderledes</button>'}`;
-      if (alvl === 2) h += `<div style="display:flex;gap:10px;flex-wrap:wrap">${plBtn(t)}<button class="btn acc" id="fn">Næste</button></div>`;
-      else h += `<form id="df" class="anf" style="flex-direction:column;align-items:stretch">${m ? ['Udspring', 'Hæfte', 'Innervation', 'Funktion'].map((l, i) => `<label>${l}<input class="anin" name="f${i}" autocomplete="off"></label>`).join('') : `<label>Fremspring og punkter, du kan nævne<textarea class="anin" name="f0" rows="3"></textarea></label>`}<button class="btn acc" type="submit">Vis facit</button></form>`;
+      if (alvl === 2 || isKar(t)) h += `<div style="display:flex;gap:10px;flex-wrap:wrap">${plBtn(t)}<button class="btn acc" id="fn">Næste</button></div>`;
+      else h += `<form id="df" class="anf" style="flex-direction:column;align-items:stretch">${felter(t).map((l, i) => felter(t).length === 1 ? `<label>${l}<textarea class="anin" name="f${i}" rows="3"></textarea></label>` : `<label>${l}<input class="anin" name="f${i}" autocomplete="off"></label>`).join('')}<button class="btn acc" type="submit">Vis facit</button></form>`;
     } else if (st.ph === 'r') {
-      const lab = m ? ['Udspring', 'Hæfte', 'Innervation', 'Funktion'] : ['Dit svar'];
-      h += `<div class="expl"><b>Dit svar</b><br>${(st.mine || []).map((x, i) => `${lab[i]}: ${esc(x) || '–'}`).join('<br>')}</div><div class="expl">${facit(t)}</div><p class="note" style="margin:0">Sammenlign dem. Hvor godt sad det?</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn acc" data-g="1">Rigtigt</button><button class="btn ghost" data-g="0.5">Delvist</button><button class="btn ghost" data-g="0">Ikke rigtigt</button>${plBtn(t)}</div>`;
+      const lab = felter(t);
+      h += `<div class="expl"><b>Dit svar</b><br>${st.mine.map((y, i) => `${esc(lab[i])}: ${esc(y) || '–'}`).join('<br>')}</div><div class="expl">${facit(t)}</div><p class="note" style="margin:0">Sammenlign dem. Hvor godt sad det?</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn acc" data-g="1">Rigtigt</button><button class="btn ghost" data-g="0.5">Delvist</button><button class="btn ghost" data-g="0">Ikke rigtigt</button>${plBtn(t)}</div>`;
     } else if (st.ph === 'a') {
       const ok = st.navnOk;
-      h += `<div class="expl${ok ? '' : ' bad'}"><b>${ok ? 'Rigtigt.' : 'Ikke helt.'}</b> ${esc(anatNavn(t))}${m ? ': ' + esc(m.f) : ''}</div><div style="display:flex;gap:10px;flex-wrap:wrap">${plBtn(t)}<button class="btn acc" id="fn">Næste</button></div>`;
+      h += `<div class="expl${ok ? '' : ' bad'}"><b>${ok ? 'Rigtigt.' : 'Ikke helt.'}</b> ${esc(anatNavn(t))}${m ? ': ' + esc(m.f) : nerveOf(t) ? ': ' + esc(nerveOf(t)[1].til) : ''}</div><div style="display:flex;gap:10px;flex-wrap:wrap">${plBtn(t)}<button class="btn acc" id="fn">Næste</button></div>`;
     }
     $('#fq').innerHTML = h; wire();
   }
@@ -765,15 +789,15 @@ async function anatQuiz(kap) {
     const q = $('#fq'), t = st.t;
     q.onclick = e => { const b = e.target.closest('[data-pl]'); if (b) openPlate(b.dataset.pl); };
     const fn = $('#fn'); if (fn) fn.onclick = next;
-    q.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const ok = anatNavn(t) === st.opts[+b.dataset.o]; b.classList.add(ok ? 'right' : 'wrongo'); st.navnOk = ok; done(ok); if (!ok) v.wrong(null); st.ph = 'a'; draw(); });
+    q.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const ok = anatNavn(t) === st.opts[+b.dataset.o]; b.classList.add(ok ? 'right' : 'wrongo'); st.navnOk = ok; done(ok); st.ph = 'a'; draw(); });
     const nf = $('#nf');
     if (nf) {
       $('#ni').focus();
-      nf.onsubmit = e => { e.preventDefault(); st.svar = $('#ni').value.trim(); if (!st.svar) return; st.navnOk = navnOk(st.svar, t); if (alvl === 2) { done(st.navnOk); st.ph = 'nm'; } else { touch(st.navnOk ? 5 : 0); st.ph = 'nm'; } draw(); };
+      nf.onsubmit = e => { e.preventDefault(); st.svar = $('#ni').value.trim(); if (!st.svar) return; st.navnOk = navnOk(st.svar, t); if (alvl === 2) done(st.navnOk); else touch(st.navnOk ? 5 : 0); st.ph = 'nm'; draw(); };
       $('#hint').onclick = () => { const n = anatNavn(t), p = $('#hnt'); p.hidden = false; p.textContent = `Starter med “${n.slice(0, Math.min(5, Math.ceil(n.length / 3)))}” og har ${n.split(' ').length} ord.`; };
     }
-    const cnt = $('#cnt'); if (cnt) cnt.onclick = () => { st.navnOk = true; if (alvl === 2) { st.ok++; touch(10); } draw(); cnt.remove(); };
-    const df = $('#df'); if (df) { df.querySelector('input,textarea').focus(); df.onsubmit = e => { e.preventDefault(); st.mine = [...df.querySelectorAll('input,textarea')].map(x => x.value.trim()); st.ph = 'r'; draw(); }; }
+    const cnt = $('#cnt'); if (cnt) cnt.onclick = () => { st.navnOk = true; if (alvl === 2) { st.ok++; touch(10); } draw(); };
+    const df = $('#df'); if (df) { df.querySelector('input,textarea').focus(); df.onsubmit = e => { e.preventDefault(); st.mine = [...df.querySelectorAll('input,textarea')].map(y => y.value.trim()); st.ph = 'r'; draw(); }; }
     q.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const g = +b.dataset.g, ok = g === 1; st.all++; if (ok) st.ok++; touch(ok ? 10 : g ? 4 : 0); gr(t, ok); next(); });
   }
   next();
