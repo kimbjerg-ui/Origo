@@ -53,7 +53,7 @@ export const EXACT = {
   'Dagens repetition': "Today's review", 'kort': 'cards', 'Start runden': 'Start the round', 'Eksamen · 2. semester': 'Exam · 2nd semester',
   'Regioner, generelle spørgsmål, fysiologi og prøveeksamen': 'Regions, general questions, physiology and mock exam',
   'Modelbesvarelser, stikord og mundtlig træning på tid.': 'Model answers, key points and timed oral practice.', 'Åbn eksamen →': 'Open exam →',
-  'Kapitler': 'Chapters', 'Mine semestre': 'My semesters', '1. semester': '1st semester', '2. semester': '2nd semester', '3. semester': '3rd semester', 'Det driller dig lige nu': 'What trips you up right now', 'ændr': 'change', 'Sæt eksamensdato': 'Set exam date',
+  'Kapitler': 'Chapters', 'Anatomi-quiz': 'Anatomy quiz', 'Mine semestre': 'My semesters', '1. semester': '1st semester', '2. semester': '2nd semester', '3. semester': '3rd semester', 'Det driller dig lige nu': 'What trips you up right now', 'ændr': 'change', 'Sæt eksamensdato': 'Set exam date',
   'Fortsæt hvor du slap': 'Continue where you left off', 'Start her': 'Start here', 'Gennemgå igen': 'Go through again', 'Fortsæt lektionen': 'Continue the lesson', 'Start lektionen': 'Start the lesson',
   'Her samler Origo det, du svarer forkert på, så du ved, hvad du skal øve. Tag en lektion eller en repetitionsrunde for at komme i gang.': 'This is where Origo collects what you get wrong, so you know what to practise. Take a lesson or a review round to get started.',
   'i dag': 'today', 'i går': 'yesterday',
