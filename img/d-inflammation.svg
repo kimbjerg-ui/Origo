@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" font-family="Arial, Helvetica, sans-serif" fill="#1C1A17">
+<rect width="800" height="520" fill="#FBF8F2"/>
+<text x="400" y="34" text-anchor="middle" font-family="Georgia, serif" font-size="24" font-weight="bold">Akut inflammation: fra skade til de fem tegn</text>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4A443D"/></marker></defs>
+<g font-size="14" text-anchor="middle">
+<rect x="30" y="70" width="160" height="110" rx="10" fill="#fff" stroke="#DDD3C4" stroke-width="2"/>
+<text x="110" y="98" font-weight="bold" fill="#B23A1E">1. Skade</text><text x="110" y="122" font-size="13">Træk, slag, infektion,</text><text x="110" y="140" font-size="13">varme. Celler går til</text><text x="110" y="158" font-size="13">grunde og sender signal</text>
+<rect x="225" y="70" width="160" height="110" rx="10" fill="#fff" stroke="#DDD3C4" stroke-width="2"/>
+<text x="305" y="98" font-weight="bold" fill="#B23A1E">2. Mastceller</text><text x="305" y="122" font-size="13">Frigiver histamin og</text><text x="305" y="140" font-size="13">andre signalstoffer</text><text x="305" y="158" font-size="13">inden for minutter</text>
+<rect x="420" y="70" width="160" height="110" rx="10" fill="#fff" stroke="#DDD3C4" stroke-width="2"/>
+<text x="500" y="98" font-weight="bold" fill="#2F5F9E">3. Karrene åbner</text><text x="500" y="122" font-size="13">Karrene udvider sig,</text><text x="500" y="140" font-size="13">og væggene bliver</text><text x="500" y="158" font-size="13">mere gennemtrængelige</text>
+<rect x="615" y="70" width="160" height="110" rx="10" fill="#fff" stroke="#DDD3C4" stroke-width="2"/>
+<text x="695" y="98" font-weight="bold" fill="#2F5F9E">4. Celler ind</text><text x="695" y="122" font-size="13">Neutrofile kommer først,</text><text x="695" y="140" font-size="13">monocytter senere og</text><text x="695" y="158" font-size="13">bliver til makrofager</text>
+</g>
+<g stroke="#4A443D" stroke-width="2.5" marker-end="url(#a)"><line x1="192" y1="125" x2="222" y2="125"/><line x1="387" y1="125" x2="417" y2="125"/><line x1="582" y1="125" x2="612" y2="125"/></g>
+<text x="40" y="236" font-family="Georgia, serif" font-size="19" font-weight="bold">De fem kardinaltegn</text>
+<g font-size="14" text-anchor="middle">
+<g><rect x="30" y="256" width="135" height="130" rx="10" fill="#fff" stroke="#B23A1E" stroke-width="2"/><text x="97" y="288" font-weight="bold" font-size="17" fill="#B23A1E">Rubor</text><text x="97" y="312">Rødme</text><text x="97" y="336" font-size="12" fill="#4A443D">Mere blod i</text><text x="97" y="352" font-size="12" fill="#4A443D">udvidede kar</text></g>
+<g><rect x="178" y="256" width="135" height="130" rx="10" fill="#fff" stroke="#B23A1E" stroke-width="2"/><text x="245" y="288" font-weight="bold" font-size="17" fill="#B23A1E">Calor</text><text x="245" y="312">Varme</text><text x="245" y="336" font-size="12" fill="#4A443D">Det varme blod</text><text x="245" y="352" font-size="12" fill="#4A443D">fra kroppens indre</text></g>
+<g><rect x="326" y="256" width="135" height="130" rx="10" fill="#fff" stroke="#B23A1E" stroke-width="2"/><text x="393" y="288" font-weight="bold" font-size="17" fill="#B23A1E">Tumor</text><text x="393" y="312">Hævelse</text><text x="393" y="336" font-size="12" fill="#4A443D">Væske og celler</text><text x="393" y="352" font-size="12" fill="#4A443D">siver ud i vævet</text></g>
+<g><rect x="474" y="256" width="135" height="130" rx="10" fill="#fff" stroke="#B23A1E" stroke-width="2"/><text x="541" y="288" font-weight="bold" font-size="17" fill="#B23A1E">Dolor</text><text x="541" y="312">Smerte</text><text x="541" y="336" font-size="12" fill="#4A443D">Tryk og stoffer</text><text x="541" y="352" font-size="12" fill="#4A443D">påvirker nerveender</text></g>
+<g><rect x="622" y="256" width="148" height="130" rx="10" fill="#fff" stroke="#B23A1E" stroke-width="2"/><text x="696" y="288" font-weight="bold" font-size="17" fill="#B23A1E">Functio laesa</text><text x="696" y="312">Nedsat funktion</text><text x="696" y="336" font-size="12" fill="#4A443D">Smerte og hævelse</text><text x="696" y="352" font-size="12" fill="#4A443D">begrænser brug</text></g>
+</g>
+<g font-size="13" fill="#4A443D"><text x="40" y="430">Funktion nedsat: kroppen beskytter området, mens vævet repareres.</text>
+<text x="40" y="452">Inflammation er et forsvar. Den bliver et problem, når den varer ved eller er for kraftig.</text>
+<text x="40" y="490" font-size="12">Skematisk tegning: Origo.</text></g>
+</svg>
