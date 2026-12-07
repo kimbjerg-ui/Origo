@@ -4,7 +4,7 @@
 // Patterns: {#} = a number, {*} = any text. The same markers in the English text are filled in the same order.
 export const EXACT = {
   // menu, header, footer
-  'Hjem': 'Home', 'Lær': 'Learn', 'Øv': 'Practise', 'Opslag': 'Look up', 'Eksamen': 'Exam', 'Mit stof': 'Library',
+  'Hjem': 'Home', 'Lær': 'Learn', 'Øv': 'Practise', 'Øvelser': 'Exercises', 'Opslag': 'Look up', 'Eksamen': 'Exam', 'Mit stof': 'Library',
   'Søg': 'Search', 'Søg (tast /)': 'Search (press /)', 'Hovedmenu': 'Main menu', 'Beta': 'Beta', 'Giv feedback': 'Feedback',
   'Origo er i beta. Tak fordi du tester!': 'Origo is in beta. Thanks for testing!', 'Origo · for sundhedsfaglige': 'Origo · for health students',
   'Planche i fuld størrelse': 'Plate in full size', 'Luk': 'Close', 'Forrige': 'Previous', 'Næste': 'Next',
@@ -127,7 +127,7 @@ export const EXACT = {
   'Velkommen til betaen': 'Welcome to the beta', 'Origo er dit øvebord til anatomi og fysiologi': 'Origo is your practice board for anatomy and physiology',
   'Lektioner med plancher, figurer og 3D. I 3D kan du skrælle musklerne af lag for lag.': 'Lessons with plates, figures and 3D. In 3D you can peel the muscles off layer by layer.',
   'Dagens repetition giver dig de kort, du er ved at glemme. Find i 3D træner, hvor musklerne sidder.': "Today's review gives you the cards you are about to forget. Find in 3D trains where the muscles are.",
-  'Skriv dine egne kort til alle fag under Øv.': 'Write your own cards for any subject under Practise.', 'Knappen øverst. Brug den, når noget driller eller mangler.': 'The button at the top. Use it when something is off or missing.',
+  'Skriv dine egne kort til alle fag under Øvelser.': 'Write your own cards for any subject under Exercises.', 'Knappen øverst. Brug den, når noget driller eller mangler.': 'The button at the top. Use it when something is off or missing.',
   'Alt virker uden profil. Med en profil følger din fremgang med på alle dine enheder.': 'Everything works without a profile. With a profile your progress follows you on all your devices.', 'Kom i gang': 'Get started',
   // exam
   'Holdkode': 'Class code', 'Kun for holdet': 'Class only', 'Forelæsninger og ordbog': 'Lectures and dictionary',
