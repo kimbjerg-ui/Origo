@@ -2,7 +2,7 @@
 // Filerne læses i browseren og gemmes kun på denne enhed (IndexedDB). Intet sendes til en server.
 // PowerPoint (.pptx): tekst, billeder og underviserens noter pr. slide. PDF: hver side som billede plus teksten.
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/';
-const JSZIP = 'vendor/jszip.min.js?v=22'; // JSZip 3.10.2 (MIT), samme fil som fra npm, nu hostet her
+const JSZIP = 'vendor/jszip.min.js?v=23'; // JSZip 3.10.2 (MIT), samme fil som fra npm, nu hostet her
 const MAX_MB = 150, MAX_SIDER = 400;
 let X; // kontekst fra app.js
 const $ = (s, r = document) => r.querySelector(s);
