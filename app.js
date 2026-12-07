@@ -1,8 +1,8 @@
-import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=22';
+import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=23';
 import { mount } from './viewer3d.js';
 import { eksamen } from './eksamen.js';
-import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=22';
-import { synopsis } from './synopsis.js?v=22';
+import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=23';
+import { synopsis } from './synopsis.js?v=23';
 startSprog();
 {
 const OB = window.OB;
@@ -22,7 +22,7 @@ const KAP = Object.fromEntries(KAPS.map(k => [k.id, k]));
 const LES = id => OB.LEKTIONER[id];
 // Semestre: hvilke semestre hvert kapitel hører til. Man kan slå semestre til og fra (S.sem; ingen værdi = alle er slået til).
 // Fravalgte kapitler skjules, men er stadig i appen, og fremgangen bevares.
-const SEM = { bevaegelser: [1, 2], knogler: [1, 2], skulder: [1, 2], albue: [1, 2], hofte: [1, 2], fod: [1, 2], ryg: [1, 2], patologi: [1], fordoejelse: [2], kredslob: [3], fysiologi: [3] };
+const SEM = { bevaegelser: [1, 2], knogler: [1, 2], skulder: [1, 2], albue: [1, 2], hofte: [1, 2], fod: [1, 2], ryg: [1, 2], patologi: [1], fordoejelse: [2], kredslob: [2, 3], fysiologi: [2, 3] };
 const SEMS = [...new Set(Object.values(SEM).flat())].sort();
 const semOn = n => !Array.isArray(S.sem) || S.sem.includes(n);
 const kapSyn = k => !SEM[k.id] || SEM[k.id].some(semOn);
@@ -314,6 +314,7 @@ function home() {
   </div>
   ${semOn(2) ? `<a class="exban" href="#eksamen"><span><span class="eyebrow">Eksamen · 2. semester</span><b>Regioner, generelle spørgsmål, fysiologi og prøveeksamen</b><span class="mut">Modelbesvarelser, stikord og mundtlig træning på tid.</span></span><span class="btn line">Åbn eksamen →</span></a>` : ''}
   ${semOn(2) ? `<a class="exban" href="#synopsis"><span><span class="eyebrow">Eksamen · 2. semester · del 1</span><b>Synopsis-hjælper til holdtræning</b><span class="mut">Vælg målgruppe og træningsform, og få hjælp til synopsis og eksamination.</span></span><span class="btn line">Åbn hjælperen →</span></a>` : ''}
+  ${semOn(2) || semOn(3) ? `<a class="exban" href="#eks/fys"><span><span class="eyebrow">Eksamen · 3. semester · humanfysiologi</span><b>Fysiologi-eksamen: de kendte spørgsmål</b><span class="mut">Kredsløb, åndedræt, muskler, træning og stofskifte med stikord, modelbesvarelser og quiz.</span></span><span class="btn line">Åbn</span></a>` : ''}
   <section aria-labelledby="kh" style="margin-bottom:34px"><h2 id="kh" style="margin-bottom:14px">Kapitler</h2>${semBar()}<div class="kgrid">${OB.KAPITLER.filter(kapSyn).map(kapCard).join('')}</div></section>
   <section class="card" aria-labelledby="wh"><h2 id="wh" style="font-size:22px;margin-bottom:8px">Det driller dig lige nu</h2>${weak.length
     ? `<ul class="plain weak">${weak.map(([id, s]) => `<li><span>${CARD[id].q}</span><span>${s.w} forkert, ${s.r} rigtigt</span></li>`).join('')}</ul>`
