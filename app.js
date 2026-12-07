@@ -1,8 +1,8 @@
-import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=21';
+import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=22';
 import { mount } from './viewer3d.js';
 import { eksamen } from './eksamen.js';
-import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=21';
-import { synopsis } from './synopsis.js?v=21';
+import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=22';
+import { synopsis } from './synopsis.js?v=22';
 startSprog();
 {
 const OB = window.OB;
@@ -390,8 +390,8 @@ function velkomst(tving) {
   const { d, close } = dialog(`<div class="eyebrow">Velkommen til betaen</div><h2>Origo er dit øvebord til anatomi og fysiologi</h2>
     <ul>
       <li><i>1</i><div><b>Lær</b><span>Lektioner med plancher, figurer og 3D. I 3D kan du skrælle musklerne af lag for lag.</span></div></li>
-      <li><i>2</i><div><b>Øv</b><span>Dagens repetition giver dig de kort, du er ved at glemme. Find i 3D træner, hvor musklerne sidder.</span></div></li>
-      <li><i>3</i><div><b>Egne kort</b><span>Skriv dine egne kort til alle fag under Øv.</span></div></li>
+      <li><i>2</i><div><b>Øvelser</b><span>Dagens repetition giver dig de kort, du er ved at glemme. Find i 3D træner, hvor musklerne sidder.</span></div></li>
+      <li><i>3</i><div><b>Egne kort</b><span>Skriv dine egne kort til alle fag under Øvelser.</span></div></li>
       <li><i>4</i><div><b>Giv feedback</b><span>Knappen øverst. Brug den, når noget driller eller mangler.</span></div></li>
     </ul>
     <p class="mut">Alt virker uden profil. Med en profil følger din fremgang med på alle dine enheder.</p>
@@ -551,7 +551,7 @@ function practice() {
   const scopes = pmode === 'kort' ? [['alt', 'Alle kapitler'], ...(S.mine.length ? [['egne', 'Egne kort']] : []), ...KAPS.filter(kapSyn).map(k => [k.id, k.titel])] : pmode === '3d' || pmode === 'anat' ? [...(pmode === 'anat' ? [['alle', 'Alle kapitler']] : []), ...KAPS.filter(k => k.r3d && kapSyn(k)).map(k => [k.id, k.titel])] : [];
   if ((pmode === '3d' || pmode === 'anat') && scopes.length && !scopes.some(([id]) => id === S.scope3d)) S.scope3d = scopes[0][0];
   const cur = pmode === 'kort' ? S.scope : S.scope3d;
-  app.innerHTML = `<div class="prac"><div class="kick">Øv</div><h1>Øv dig</h1>
+  app.innerHTML = `<div class="prac"><div class="kick">Øvelser</div><h1>Øv dig</h1>
     <p class="lead">Repetitionen husker, hvad du kan, og spørger oftere om det, du glemmer. 3D-runden tester, om du kan genkende musklerne på modellen.</p>
     <div class="modes" role="group" aria-label="Vælg øvelse"><button class="mode" data-m="kort" aria-pressed="${pmode === 'kort'}">Dagens repetition</button><button class="mode" data-m="3d" aria-pressed="${pmode === '3d'}">Find i 3D</button><button class="mode" data-m="anat" aria-pressed="${pmode === 'anat'}">Anatomi-quiz</button><button class="mode" data-m="egne" aria-pressed="${pmode === 'egne'}">Egne kort</button></div>
     <div class="v3bar" role="group" aria-label="Vælg kapitel" style="padding:0;border:0;margin:-8px 0 20px"${scopes.length ? '' : ' hidden'}>${scopes.map(([id, t]) => `<button class="pill" data-s="${id}" aria-pressed="${id === cur}">${esc(t)}</button>`).join('')}</div>
