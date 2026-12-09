@@ -1,5 +1,5 @@
 // Origo · Tutor. Svarer kun ud fra Origos eget indhold og brugerens noter, med henvisning til kilden.
-import { byggIndeks, spoerg, opfoelgning } from './ai.js?v=39';
+import { byggIndeks, spoerg, opfoelgning } from './ai.js?v=41';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const NIV = [['kort', 'Kort'], ['grundigt', 'Grundigt'], ['eksamen', 'Eksamensniveau']];
