@@ -125,13 +125,13 @@ const fig = k => X.E.FIG[k] ? `<div class="efig">${X.E.FIG[k]}</div>` : '';
 const initFigs = ks => ks.forEach(k => { try { FIGINIT[k] && FIGINIT[k](); } catch (e) { } });
 // Lektioner i Lær, der dækker hvert fysiologispørgsmål (kapitel, lektionsnummer, titel).
 const LEKT = {
-  hjerte: [['kredslob', 2, 'Hjertets pumpe og el-system']], kar: [['kredslob', 3, 'Kar, blodtryk og lymfe']], bt: [['kredslob', 3, 'Kar, blodtryk og lymfe'], ['kredslob', 2, 'Hjertets pumpe og el-system']],
+  hjerte: [['kredslob', 2, 'Hjertets pumpe og el-system']], kar: [['kredslob', 3, 'Kar, blodtryk og lymfe']], bt: [['kredslob', 5, 'Blodtryksregulering og ortostase'], ['kredslob', 3, 'Kar, blodtryk og lymfe'], ['kredslob', 2, 'Hjertets pumpe og el-system']],
   odem: [['kredslob', 3, 'Kar, blodtryk og lymfe']], kreds: [['fysiologi', 4, 'Kredsløb, vejrtrækning og varme under arbejde']], mv: [['kredslob', 2, 'Hjertets pumpe og el-system'], ['fysiologi', 4, 'Kredsløb, vejrtrækning og varme under arbejde']],
-  statisk: [['fysiologi', 4, 'Kredsløb, vejrtrækning og varme under arbejde']], o2co2: [['kredslob', 4, 'Lungerne og vejrtrækningen']], andreg: [['kredslob', 4, 'Lungerne og vejrtrækningen'], ['fysiologi', 4, 'Kredsløb, vejrtrækning og varme under arbejde']], blod: [['kredslob', 3, 'Kar, blodtryk og lymfe']],
+  statisk: [['fysiologi', 5, 'Statisk arbejde'], ['fysiologi', 4, 'Kredsløb, vejrtrækning og varme under arbejde']], o2co2: [['kredslob', 6, 'Gastransport'], ['kredslob', 4, 'Lungerne og vejrtrækningen']], andreg: [['kredslob', 6, 'Gastransport og regulering'], ['kredslob', 4, 'Lungerne og vejrtrækningen'], ['fysiologi', 4, 'Kredsløb, vejrtrækning og varme under arbejde']], blod: [['kredslob', 3, 'Kar, blodtryk og lymfe']],
   lungevol: [['kredslob', 4, 'Lungerne og vejrtrækningen']], insp: [['kredslob', 4, 'Lungerne og vejrtrækningen']],
   fiber: [['fysiologi', 2, 'Fibertyper og muskelarbejde']], maks: [['fysiologi', 1, 'Sådan trækker en muskel sammen'], ['fysiologi', 2, 'Fibertyper og muskelarbejde']], opbyg: [['fysiologi', 1, 'Sådan trækker en muskel sig sammen']],
   styrke: [['fysiologi', 2, 'Fibertyper og muskelarbejde']], kondi: [['fysiologi', 4, 'Kredsløb, vejrtrækning og varme under arbejde']], energi: [['fysiologi', 3, 'Energisystemerne'], ['fordoejelse', 3, 'Energi og energibehov']],
-  kulh: [['fordoejelse', 2, 'Fra mad til næringsstof']], kost: [['fordoejelse', 4, 'Kostråd og næringsstoffer'], ['fordoejelse', 3, 'Energi og energibehov']]
+  kulh: [['fordoejelse', 2, 'Fra mad til næringsstof'], ['fordoejelse', 6, 'Blodsukker og insulin']], kost: [['fordoejelse', 4, 'Kostråd og næringsstoffer'], ['fordoejelse', 3, 'Energi og energibehov']]
 };
 const lektBox = it => { const L = (LEKT[it.id] || []).filter(([k, n]) => OB.LEKTIONER[k] && OB.LEKTIONER[k][n - 1]); return L.length ? `<section class="esec"><h2>Læs op i lektionerne</h2><ul class="plain" style="display:grid;gap:8px">${L.map(([k, n]) => `<li><a href="#${k}-${n}">${esc(OB.LEKTIONER[k][n - 1].titel)}</a></li>`).join('')}</ul></section>` : ''; };
 const TYPE = { Kendt: 'Kendt spørgsmål', Ekstra: 'Ekstra', 'Øvelse': 'Øvelse', Forel: 'Fra forelæsning' };
