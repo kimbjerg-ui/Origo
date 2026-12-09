@@ -19,7 +19,7 @@ export const saetninger = t => rens(t).split(/(?<=[.!?:])\s+(?=[A-ZÆØÅ0-9•(
 // ---------- indeks ----------
 // En passage: { id, kilde ('lek' | 'eks' | 'note'), kap, titel, sted, href, tekst, quiz[] }
 const nyQuiz = (q, rigtig, forkerte, x) => ({ q, rigtig, forkerte, x });
-export function byggIndeks({ OB, S, visKap = () => true, medForel = false, noteHref = k => '#noter' }) {
+export function byggIndeks({ OB, S, visKap = () => true, medForel = false, noteHref = k => '#noter', filer = [] }) {
   const P = [];
   const add = p => { p.tekst = rens(p.tekst); if (p.tekst.length > 20) { p.id = P.length; p.ord = ord(p.titel + ' ' + p.tekst); p.tf = new Map(); p.ord.forEach(w => p.tf.set(w, (p.tf.get(w) || 0) + 1)); p.titelOrd = new Set(ord(p.titel)); P.push(p); } };
   for (const k of OB.KAPITLER || []) {
@@ -40,6 +40,7 @@ export function byggIndeks({ OB, S, visKap = () => true, medForel = false, noteH
     if (it.praksis) add({ ...base, titel: `${it.titel} · I praksis`, tekst: it.praksis });
   }
   for (const n of (S.noter || [])) if (n.t || n.x) add({ kilde: 'note', kap: 'noter', titel: n.t || 'Note', sted: 'Mine noter · ' + (n.t || 'Note'), href: noteHref(n.k || ''), tekst: n.x || '', quiz: [] });
+  for (const f of filer) for (const s of f.s) add({ kilde: 'fil', kap: 'filer', titel: `${f.navn} · ${s.t || (f.typ === 'pdf' ? 'Side ' : f.typ === 'docx' ? 'Afsnit ' : 'Slide ') + s.nr}`, sted: `${f.navn} · ${f.typ === 'pdf' ? 'side' : f.typ === 'docx' ? 'afsnit' : 'slide'} ${s.nr}`, href: `#filer/${f.id}/${s.nr}`, tekst: s.x || '', quiz: [] });
   const N = P.length, df = new Map(), vocab = new Set();
   P.forEach(p => new Set(p.ord).forEach(w => { df.set(w, (df.get(w) || 0) + 1); vocab.add(w); }));
   const gns = P.reduce((a, p) => a + p.ord.length, 0) / (N || 1);
