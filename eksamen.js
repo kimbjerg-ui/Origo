@@ -7,6 +7,7 @@ const OB = window.OB;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const KP = () => window.OVB_CONFIG?.kpMateriale !== false; // false i salgsversionen: holdets forelæsningsmateriale er helt slået fra
 let PRIVAT = false; // slås til, når holdkoden har låst forelæsningsmaterialet op
 
 const C={red:"var(--oxy)",blue:"var(--deoxy)",acc:"var(--accent)",gold:"var(--nerve)",green:"var(--ok)",teal:"var(--n-med)",purple:"var(--n-uln)",orange:"var(--n-rad)",mut:"var(--muted)",ink:"var(--ink)",line:"var(--line)"};
@@ -65,7 +66,7 @@ function load() {
 // Opbygning: 'OVB2' · antal koder (1 byte) · pr. kode [salt 16 · iv 12 · låst nøgle 48] · iv 12 · materialet.
 let BIN = null;
 async function unlock(code) {
-  code = String(code || '').trim().toLowerCase(); if (!code) return false;
+  code = String(code || '').trim().toLowerCase(); if (!code || !KP()) return false;
   const buf = new Uint8Array(BIN ||= await (await fetch('data/privat.bin?v=3', { cache: 'force-cache' })).arrayBuffer());
   const sub = crypto.subtle, base = await sub.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
   const afled = salt => sub.deriveKey({ name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
@@ -91,6 +92,7 @@ async function unlock(code) {
   PRIVAT = true; return true;
 }
 function lockBox() {
+  if (!KP()) return '';
   return `<section class="eblock elock card"><div><span class="eyebrow">Kun for holdet</span><h2>Forelæsninger og ordbog</h2>
     <p class="mut">Slides fra holdets forelæsninger, søgbare slide for slide, en anatomisk ordbog og ekstra noter i modelbesvarelserne. Skriv holdkoden, du har fået af din underviser eller holdkammerat. Koden huskes på din profil.</p></div>
     <form class="elockf" id="eLock"><input id="eLockI" autocomplete="off" spellcheck="false" placeholder="Holdkode" aria-label="Holdkode"><button class="btn acc">Lås op</button><span class="elockm" id="eLockM" role="status"></span></form></section>`;
@@ -443,7 +445,7 @@ async function eksamenInd(ctx, path) {
   X = ctx;
   X.app.innerHTML = '<div class="eks eload"><span class="eyebrow">Henter eksamensstof …</span></div>';
   try { await load(); } catch (e) { X.app.innerHTML = '<p>Eksamensstoffet kunne ikke hentes. Prøv at genindlæse siden.</p>'; return; }
-  if (!PRIVAT && X.S.holdkode) { try { await unlock(X.S.holdkode); } catch (e) {} }
+  if (KP() && !PRIVAT && X.S.holdkode) { try { await unlock(X.S.holdkode); } catch (e) {} }
   X.E = OB.EKS;
   if (!path) return hub();
   if (path === 'prove') return mock();
