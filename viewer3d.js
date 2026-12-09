@@ -1,5 +1,5 @@
 // Origo · 3D-visning af en kropsregion. Open3DModel (AnatomyTOOL, CC BY-SA 4.0). Ryggens model har desuden sternocleidomastoideus, longus colli/capitis
-// og de suboccipitale muskler fra Z-Anatomy (CC BY-SA 4.0, bygget på BodyParts3D, CC BY-SA 2.1 Japan).
+// og de suboccipitale muskler fra Z-Anatomy (CC BY-SA 4.0, bygget på BodyParts3D, nu CC BY 4.0). Open3DModel er selv bygget på BodyParts3D og Z-Anatomy..
 // Bygget videre på 3D-motoren fra det første Origo. Viser kun højre side.
 let T, OC, GL, MO, loading = null, PARTS = null;
 const CACHE = {};

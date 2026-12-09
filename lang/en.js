@@ -13,7 +13,7 @@ export const EXACT = {
   '(AnatomyTOOL: LUMC Leiden, UMC Utrecht, Maastricht University, KU Leuven m.fl.),': '(AnatomyTOOL: LUMC Leiden, UMC Utrecht, Maastricht University, KU Leuven et al.),',
   ', uden teksturer og forenklet til web af Origo; de ændrede modeller deles under samme licens. Sternocleidomastoideus, longus colli og de suboccipitale muskler:': ', without textures and simplified for the web by Origo; the modified models are shared under the same licence. Sternocleidomastoid, longus colli and the suboccipital muscles:',
   '(Kervyn, Zielinski), CC BY-SA 4.0, bygget på BodyParts3D, © The Database Center for Life Science,': '(Kervyn, Zielinski), CC BY-SA 4.0, built on BodyParts3D, © The Database Center for Life Science,',
-  ', renset af': ', cleaned up by', '. Din fremgang gemmes i din browser og, hvis du logger ind, på din profil.': '. Your progress is saved in your browser and, if you log in, on your profile.',
+  ', renset af': ', cleaned up by', '. Open3DModel er selv bygget på BodyParts3D og Z-Anatomy. Din fremgang gemmes i din browser og, hvis du logger ind, på din profil.': '. Open3DModel is itself built on BodyParts3D and Z-Anatomy. Your progress is saved in your browser and, if you log in, on your profile.',
   'Figur: OpenStax, Anatomy and Physiology 2e, CC BY 4.0.': 'Figure: OpenStax, Anatomy and Physiology 2e, CC BY 4.0.', 'Diagram: Origo.': 'Diagram: Origo.',
   'Sprog': 'Language', 'morgen': 'this morning', 'dag': 'today', 'aften': 'tonight',
   // structure kinds
