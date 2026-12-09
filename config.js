@@ -6,5 +6,5 @@ window.OVB_CONFIG = {
   supabaseKey: 'sb_publishable_mB70zSF1ExX0iFMcq15CgQ_zoFXOAzG',
   variant: 'beta', // 'beta' = alt vises (klassen og demo). 'ren' = kun indhold, der er sat til true i data/ren.js, plus egne uploads. Brug 'ren' i salgsversionen.
   kpMateriale: true, // false = slår holdets forelæsningsmateriale (data/privat.bin) helt fra: ingen holdkode-boks, intet hentes. Brug false i salgsversionen.
-  kontaktMail: '' // e-mailadresse til henvendelser om rettigheder; står den tom, bruges feedback-siden
+  kontaktMail: 'Rutschebanepilot@gmail.com' // e-mailadresse til henvendelser om rettigheder; står den tom, bruges feedback-siden
 };
