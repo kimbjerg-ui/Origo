@@ -1,8 +1,9 @@
-import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=23';
+import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=24';
 import { mount } from './viewer3d.js';
 import { eksamen } from './eksamen.js';
-import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=23';
-import { synopsis } from './synopsis.js?v=23';
+import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=24';
+import { synopsis } from './synopsis.js?v=24';
+import { tutor } from './tutor.js?v=24';
 startSprog();
 {
 const OB = window.OB;
@@ -313,6 +314,7 @@ function home() {
     </div>
   </div>
   ${semOn(2) ? `<a class="exban" href="#eksamen"><span><span class="eyebrow">Eksamen · 2. semester</span><b>Regioner, generelle spørgsmål, fysiologi og prøveeksamen</b><span class="mut">Modelbesvarelser, stikord og mundtlig træning på tid.</span></span><span class="btn line">Åbn eksamen →</span></a>` : ''}
+  <a class="exban" href="#tutor"><span><span class="eyebrow">Nyt · Øvelser</span><b>Spørg din tutor</b><span class="mut">Stil et spørgsmål og få svar fra lektionerne, eksamenssvarene og dine egne noter, med kilde. Den gætter ikke.</span></span><span class="btn acc">Prøv tutoren →</span></a>
   ${semOn(2) ? `<a class="exban" href="#synopsis"><span><span class="eyebrow">Eksamen · 2. semester · del 1</span><b>Synopsis-hjælper til holdtræning</b><span class="mut">Vælg målgruppe og træningsform, og få hjælp til synopsis og eksamination.</span></span><span class="btn line">Åbn hjælperen →</span></a>` : ''}
   ${semOn(2) || semOn(3) ? `<a class="exban" href="#eks/fys"><span><span class="eyebrow">Eksamen · 3. semester · humanfysiologi</span><b>Fysiologi-eksamen: de kendte spørgsmål</b><span class="mut">Kredsløb, åndedræt, muskler, træning og stofskifte med stikord, modelbesvarelser og quiz.</span></span><span class="btn line">Åbn</span></a>` : ''}
   <section aria-labelledby="kh" style="margin-bottom:34px"><h2 id="kh" style="margin-bottom:14px">Kapitler</h2>${semBar()}<div class="kgrid">${OB.KAPITLER.filter(kapSyn).map(kapCard).join('')}</div></section>
@@ -1026,7 +1028,7 @@ function route() {
   flushNote?.(); lb.hidden = true; $('#acc')?.remove();
   const h = location.hash.slice(1) || 'hjem';
   const les = parseLesson(h), kap = KAP[h];
-  const sec = les || kap ? 'laer' : h.startsWith('eks') || h === 'synopsis' ? 'eksamen' : h.startsWith('filer') ? 'noter' : h;
+  const sec = les || kap ? 'laer' : h.startsWith('eks') || h === 'synopsis' ? 'eksamen' : h.startsWith('filer') ? 'noter' : h === 'tutor' ? 'oev' : h;
   $$('nav.main a').forEach(a => { if (a.dataset.r === sec) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (les) lesson(les[0], les[1]);
   else if (kap) chapter(h);
@@ -1037,6 +1039,7 @@ function route() {
   else if (h === 'filer' || h.startsWith('filer/')) { flushNote = null; filer({ app, S, save, route, dialog, noteBox, noteWire, swipe, touch, newId, toast, tabs: stofTabs, findBegreb, has3d, planteFor, src, sky: () => CLOUD.user ? CLOUD.sb : null, login: () => konto('ind') }, h.slice(6)); }
   else if (h === 'privatliv') privatliv();
   else if (h === 'synopsis') synopsis({ app, S, save, toast });
+  else if (h === 'tutor') tutor({ app, S, OB, save, $, visKap: kapSyn, noteHref: k => k ? kHref(k) : '#noter' });
   else if (h === 'eksamen' || h.startsWith('eks/')) { eksamen({ app, S, save, src, openPlate, route, noteBox, noteWire }, h.slice(4)); }
   else home();
   window.scrollTo(0, 0);
