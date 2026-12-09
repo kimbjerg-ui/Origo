@@ -2,7 +2,7 @@
 // Filerne læses i browseren og gemmes kun på denne enhed (IndexedDB). Intet sendes til en server.
 // PowerPoint (.pptx): tekst, billeder og underviserens noter pr. slide. PDF: hver side som billede plus teksten.
 const PDFJS = new URL('vendor/pdfjs/', document.baseURI).href; // pdf.js 6.5.438 (Apache 2.0), hostet her
-const JSZIP = 'vendor/jszip.min.js?v=35'; // JSZip 3.10.2 (MIT), samme fil som fra npm, nu hostet her
+const JSZIP = 'vendor/jszip.min.js?v=36'; // JSZip 3.10.2 (MIT), samme fil som fra npm, nu hostet her
 const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 const MAX_MB = 150, MAX_SIDER = 400, MAX_BILLEDER = 40;
 const BILL_EXT = ['png', 'jpg', 'jpeg', 'webp'];
