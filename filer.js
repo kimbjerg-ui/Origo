@@ -2,8 +2,9 @@
 // Filerne læses i browseren og gemmes kun på denne enhed (IndexedDB). Intet sendes til en server.
 // PowerPoint (.pptx): tekst, billeder og underviserens noter pr. slide. PDF: hver side som billede plus teksten.
 const PDFJS = new URL('vendor/pdfjs/', document.baseURI).href; // pdf.js 6.5.438 (Apache 2.0), hostet her
-const JSZIP = 'vendor/jszip.min.js?v=37'; // JSZip 3.10.2 (MIT), samme fil som fra npm, nu hostet her
-const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const JSZIP = 'vendor/jszip.min.js?v=38'; // JSZip 3.10.2 (MIT), samme fil som fra npm, nu hostet her
+const TV = new URL('vendor/tesseract/', document.baseURI).href; // tesseract.js 5.1.1 og sprogdata (Apache 2.0), hostet her
+const TESS = TV + 'tesseract.min.js';
 const MAX_MB = 150, MAX_SIDER = 400, MAX_BILLEDER = 40;
 const BILL_EXT = ['png', 'jpg', 'jpeg', 'webp'];
 let X; // kontekst fra app.js
@@ -194,12 +195,12 @@ async function laesDocx(buf, vis) {
 }
 
 // Billeder (fotos af tavler, noter eller bøger): hver fil bliver en side. Teksten læses i browseren med Tesseract (dansk og engelsk).
-// Første gang hentes sprogdata (ca. 15 MB). Intet sendes til en server, og det koster ingen credits.
+// Første gang hentes sprogdata (ca. 10 MB) fra Origo selv. Intet sendes til tredjepart, og det koster ingen credits.
 async function laesBilleder(fs, vis) {
   if (fs.length > MAX_BILLEDER) throw new Error('mange');
   if (!window.Tesseract) await script(TESS);
   vis('Gør OCR-læseren klar. Første gang henter den sprogdata …');
-  const w = await window.Tesseract.createWorker('dan+eng', 1, { logger: m => { if (m.status === 'recognizing text') vis(`${m.workerId ? '' : ''}Læser tekst: ${Math.round(m.progress * 100)} %`); else if (/loading|initializ/.test(m.status || '')) vis('Henter sprogdata …'); } });
+  const w = await window.Tesseract.createWorker('dan+eng', 1, { workerPath: TV + 'worker.min.js', corePath: TV + 'core/', langPath: TV + 'lang/', logger: m => { if (m.status === 'recognizing text') vis(`${m.workerId ? '' : ''}Læser tekst: ${Math.round(m.progress * 100)} %`); else if (/loading|initializ/.test(m.status || '')) vis('Henter sprogdata …'); } });
   const slides = [], media = {};
   try {
     for (const [i, f] of fs.entries()) {
