@@ -1,10 +1,11 @@
 // Origo · Tutor. Svarer kun ud fra Origos eget indhold og brugerens noter, med henvisning til kilden.
-import { byggIndeks, spoerg, opfoelgning } from './ai.js?v=28';
+import { byggIndeks, spoerg, opfoelgning } from './ai.js?v=29';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const NIV = [['kort', 'Kort'], ['grundigt', 'Grundigt'], ['eksamen', 'Eksamensniveau']];
 const EKS = [['Hvad er pacemakerceller, og hvordan styrer de hjerterytmen?', ''], ['Hvordan stiger blodtrykket under arbejde?', ''], ['Hvad er forskellen på type I- og type II-fibre?', ''], ['Hvilke energisystemer bruger musklen?', '']];
 
+const EKS_SYG = [['Hvordan reguleres blodsukkeret?', ''], ['Hvorfor falder blodtrykket kortvarigt, når man rejser sig?', ''], ['Hvordan optages næringsstoffer i tarmen?', ''], ['Hvordan transporteres ilt og kuldioxid i blodet?', '']];
 let log = [], niveau = 'grundigt', kap = 'alt', ix = null, ixNøgle = '', brugt = new Set();
 
 export function tutor(ctx) {
@@ -25,7 +26,7 @@ export function tutor(ctx) {
 
   const L = $('#tLog');
   const tegn = () => {
-    L.innerHTML = log.length ? log.map(m => m.r === 'u' ? `<div class="tb u">${esc(m.t)}</div>` : m.html).join('') : `<div class="tempty"><b>Prøv for eksempel:</b><div class="tsug">${EKS.map(([q]) => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`;
+    L.innerHTML = log.length ? log.map(m => m.r === 'u' ? `<div class="tb u">${esc(m.t)}</div>` : m.html).join('') : `<div class="tempty"><b>Prøv for eksempel:</b><div class="tsug">${(ctx.udd && ctx.udd !== 'fys' ? EKS_SYG : EKS).map(([q]) => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`;
     L.scrollTop = L.scrollHeight;
   };
   const relateret = k => {
