@@ -2,7 +2,7 @@
 // Filerne læses i browseren og gemmes kun på denne enhed (IndexedDB). Intet sendes til en server.
 // PowerPoint (.pptx): tekst, billeder og underviserens noter pr. slide. PDF: hver side som billede plus teksten.
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/';
-const JSZIP = 'vendor/jszip.min.js?v=30'; // JSZip 3.10.2 (MIT), samme fil som fra npm, nu hostet her
+const JSZIP = 'vendor/jszip.min.js?v=31'; // JSZip 3.10.2 (MIT), samme fil som fra npm, nu hostet her
 const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 const MAX_MB = 150, MAX_SIDER = 400, MAX_BILLEDER = 40;
 const BILL_EXT = ['png', 'jpg', 'jpeg', 'webp'];
@@ -29,8 +29,14 @@ const fjern = id => tx('readwrite', s => s.delete(id));
 
 // Oversigt uden billeder, til lister og søgning. Opdateres efter hver ændring.
 let META = [];
-const metaOf = f => ({ bil: !!f.bil, id: f.id, navn: f.navn, fil: f.fil, typ: f.typ, u: f.u, sky: !!f.sky, kunTekst: !!f.kunTekst, antal: f.slides.length, s: f.slides.map(s => ({ nr: s.nr, t: s.t, x: [s.t, ...s.l, s.n].filter(Boolean).join(' ') })) });
+const metaOf = f => ({ fra: f.fra || '', bil: !!f.bil, id: f.id, navn: f.navn, fil: f.fil, typ: f.typ, u: f.u, sky: !!f.sky, kunTekst: !!f.kunTekst, antal: f.slides.length, s: f.slides.map(s => ({ nr: s.nr, t: s.t, x: [s.t, ...s.l, s.n].filter(Boolean).join(' ') })) });
 export const filMeta = () => META;
+// Til studiegrupper: filens tekst uden billeder, og en tekstkopi fra gruppen.
+export async function filTekst(id) { const f = await hent(id); return f && { navn: f.navn, fil: f.fil, typ: f.typ, slides: f.slides.map(s => ({ nr: s.nr, t: s.t || '', l: s.l || [], n: s.n || '' })) }; }
+export async function filTilfoej(o) {
+  const f = { id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), navn: String(o.navn).slice(0, 200), fil: String(o.fil).slice(0, 300), typ: ['pdf', 'pptx', 'docx'].includes(o.typ) ? o.typ : 'pptx', u: Date.now(), kunTekst: true, fra: 'gruppe', slides: (o.slides || []).slice(0, 2000).map((s, i) => ({ nr: s.nr || i + 1, t: String(s.t || '').slice(0, 200), l: (s.l || []).map(x => String(x).slice(0, 2000)), n: String(s.n || '').slice(0, 4000), b: [] })), media: {} };
+  await gem(f); await filIndlaes(); return f;
+}
 export async function filIndlaes() {
   try { META = (await tx('readonly', s => s.getAll())).map(metaOf).sort((a, b) => b.u - a.u); } catch (e) { META = []; }
   return META;
@@ -299,7 +305,7 @@ async function liste() {
     <b>Vælg PowerPoint, Word, PDF eller billeder</b><span class="mut">eller træk filerne herind · .pptx, .docx, .pdf og fotos (teksten i billeder læses automatisk)</span></label>
   <p class="fstat" id="fSt" role="status"></p>
   ${META.length ? `<div class="mhead" style="margin-top:26px"><h2>Dine filer <span class="mut">${META.length}</span></h2></div>
-  <div class="fgrid">${META.map(f => `<a class="etile efile" href="#filer/${f.id}"><span class="ftyp">${f.bil ? 'Billeder' : f.typ === 'pdf' ? 'PDF' : f.typ === 'docx' ? 'Word' : 'PowerPoint'}</span><span class="et">${esc(f.navn)}</span><span class="es">${f.antal} ${f.typ === 'pdf' ? 'sider' : f.typ === 'docx' ? 'afsnit' : 'slides'} · lagt ind ${naar(f.u)}</span><span class="fsted">${f.kunTekst ? 'Fra din profil · kun tekst' : f.sky ? 'På denne enhed og din profil' : 'Kun på denne enhed'}</span><span class="em">${esc(f.fil)}</span></a>`).join('')}</div>`
+  <div class="fgrid">${META.map(f => `<a class="etile efile" href="#filer/${f.id}"><span class="ftyp">${f.bil ? 'Billeder' : f.typ === 'pdf' ? 'PDF' : f.typ === 'docx' ? 'Word' : 'PowerPoint'}</span><span class="et">${esc(f.navn)}</span><span class="es">${f.antal} ${f.typ === 'pdf' ? 'sider' : f.typ === 'docx' ? 'afsnit' : 'slides'} · lagt ind ${naar(f.u)}</span><span class="fsted">${f.fra ? 'Fra studiegruppen · kun tekst' : f.kunTekst ? 'Fra din profil · kun tekst' : f.sky ? 'På denne enhed og din profil' : 'Kun på denne enhed'}</span><span class="em">${esc(f.fil)}</span></a>`).join('')}</div>`
     : '<p class="mut" style="margin-top:22px">Du har ikke lagt nogen filer ind endnu.</p>'}
   <p class="mut small" style="margin-top:22px">${plads ? plads + ' ' : ''}På profilen gemmes kun teksten. Billederne bliver på den enhed, hvor du lagde filen ind. Tip: på iPhone bliver filerne bedst gemt, når Origo er installeret på hjemmeskærmen.</p>`;
   const inp = $('#fIn'), drop = $('#drop'), st = $('#fSt');
@@ -336,7 +342,7 @@ async function viser(id, nr) {
   let i = Math.min(Math.max(nr, 1), n) - 1;
   const bil = {}; for (const [k, b] of Object.entries(f.media)) bil[k] = url(b);
   X.app.innerHTML = `<div class="ehead"><a class="eback" href="#filer">← Dine filer</a><div class="kick">${f.bil ? 'Billeder' : pdf ? 'PDF' : f.typ === 'docx' ? 'Word' : 'PowerPoint'} · ${n} ${pdf ? 'sider' : f.typ === 'docx' ? 'afsnit' : 'slides'}</div>
-    <h1>${esc(f.navn)}</h1><div class="frename"><button class="btn acc sm" id="uAI"><span aria-hidden="true">✦</span> Lav kort med AI</button><button class="pill" id="uRen">Omdøb</button><button class="pill" id="uDel">Slet</button><span class="mut small">${esc(f.fil)}</span></div>${f.kunTekst ? '<p class="mut small" style="margin:6px 0 0">Hentet fra din profil. Billederne ligger kun på den enhed, hvor filen blev lagt ind.</p>' : ''}</div>
+    <h1>${esc(f.navn)}</h1><div class="frename"><button class="btn acc sm" id="uAI"><span aria-hidden="true">✦</span> Lav kort med AI</button><button class="pill" id="uRen">Omdøb</button><button class="pill" id="uDel">Slet</button><span class="mut small">${esc(f.fil)}</span></div>${f.kunTekst ? `<p class="mut small" style="margin:6px 0 0">${f.fra ? 'Hentet fra din studiegruppe som tekst. Billeder følger ikke med.' : 'Hentet fra din profil. Billederne ligger kun på den enhed, hvor filen blev lagt ind.'}</p>` : ''}</div>
     <div class="esearch"><input type="search" id="uQ" placeholder="Søg i filen" aria-label="Søg i filen"><span class="note" id="uQn"></span></div>
     <div class="uhits" id="uHits" hidden></div>
     <div class="ustage card"><div class="uvis" id="uVis"></div>
