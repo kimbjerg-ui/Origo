@@ -87,3 +87,27 @@ Object.assign(OB.KAPITLER.find(k => k.id === 'fysiologi'), {
   klar: true,
   intro: 'Hvad sker der i musklerne, hjertet og lungerne, når du arbejder? Det er grundlaget for al træning, du kommer til at planlægge.'
 });
+
+// ---------- Tilføjet: statisk arbejde ----------
+Object.assign(OB.PLANCHER, {
+  'd-statisk': { t: 'Kredsløbet ved dynamisk og statisk arbejde', d: 'Blodtryk, puls, modstand og gennemstrømning ved de to arbejdsformer.', src: 'img/d-statisk.svg' }
+});
+OB.LEKTIONER.fysiologi.push({
+  nr: 'V', titel: 'Statisk arbejde', min: 8,
+  intro: 'Når du holder en vægt stille, flytter intet sig, og alligevel bliver du hurtigt træt. Statisk arbejde virker anderledes på kredsløbet end dynamisk arbejde, og det er vigtigt, når du træner patienter.',
+  plancher: ['d-statisk'],
+  afsnit: [
+    { h: 'Hvad er statisk arbejde', p: '<p>Ved <b>statisk</b> (isometrisk) arbejde udvikler musklen kraft uden at ændre længde. Eksempler er at holde en planke, bære en tung kasse eller trykke mod en væg. Fysikkens arbejde er kraft × vej, så det ydre arbejde er nul. Muskelcellerne bruger dog meget energi til at holde spændingen.</p>' },
+    { h: 'Blodforsyningen bliver dårligere', p: '<p>Når en muskel spænder kraftigt, trykker den på de kar, der løber igennem den. Fra cirka 20 til 30 % af maksimal kraft begynder gennemstrømningen at falde, og ved høj kraft er den næsten stoppet. Musklen får altså lidt ilt og kan ikke komme af med stofskiftets affaldsstoffer.</p><p>Derfor er musklen afhængig af energi uden ilt, affaldsstoffer ophobes, og trætheden kommer hurtigt. Jo højere kraft, jo kortere tid kan man holde den.</p>' },
+    { h: 'Kredsløbets svar', p: '<p>Trods en lille muskelmasse stiger blodtrykket kraftigt. Både det <b>systoliske</b> og det <b>diastoliske</b> tryk stiger, mens pulsen stiger moderat. Det skyldes, at:</p><ul><li>de sammenpressede kar i musklen giver stor modstand (TPR stiger),</li><li>stoffer fra den iltfattige muskel aktiverer receptorer, som øger sympatikus (<b>pressorrefleksen</b>).</li></ul><p>Til sammenligning stiger kun det systoliske tryk ved dynamisk arbejde, og den samlede modstand falder.</p>' },
+    { h: 'Valsalva-manøvren', p: '<p>Ved tunge løft holder mange vejret og presser mod lukket stemmespalte. Det kaldes <b>Valsalva</b>. Trykket i brystkassen stiger, den venøse retur falder, og blodtrykket stiger først og falder derefter. Det belaster hjerte og kredsløb og kan give svimmelhed. Bed derfor patienterne ånde jævnt under belastning.</p>' },
+    { h: 'Brug i praksis', p: '<ul><li><b>Smerter i led:</b> isometrisk træning belaster leddet mindre end bevægelse og kan bruges tidligt efter skader eller operationer.</li><li><b>Test:</b> maksimal isometrisk kraft kan måles, fx med et håndtryksdynamometer (grebsstyrke), og bruges som mål for generel muskelstyrke.</li><li><b>Hjerte og blodtryk:</b> hjertepatienter og patienter med forhøjet blodtryk bør undgå lange, tunge statiske spændinger. Brug lav til moderat kraft, korte hold og jævn vejrtrækning.</li></ul>' }
+  ],
+  strukturer: [],
+  klinik: '<p>Til en patient med forhøjet blodtryk er et løft med Valsalva en dårlig idé. Vælg dynamisk træning med lav belastning og mange gentagelser, og mål blodtrykket før start.</p>',
+  quiz: [
+    { q: 'Hvad sker der med blodtrykket under kraftigt statisk arbejde?', a: ['Kun det systoliske stiger', 'Både systolisk og diastolisk stiger', 'Begge falder', 'Det er uændret'], r: 1, x: 'Karrene i musklen presses sammen, så modstanden stiger, og begge tryk stiger.' },
+    { q: 'Hvorfor bliver man hurtigt træt af statisk arbejde ved høj kraft?', a: ['Musklen får for meget ilt', 'Gennemstrømningen i musklen falder, så affaldsstoffer ophobes', 'Nervesystemet er hvilende', 'Musklen mister alt ATP med det samme'], r: 1, x: 'Musklens egne spændinger klemmer karrene sammen.' },
+    { q: 'Hvad er Valsalva-manøvren?', a: ['At trække vejret meget langsomt', 'At presse mod lukket stemmespalte, fx ved et tungt løft', 'At hoste kraftigt', 'At hyperventilere'], r: 1, x: 'Det øger trykket i brystkassen og belaster kredsløbet.' }
+  ]
+});

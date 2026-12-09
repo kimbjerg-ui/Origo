@@ -119,3 +119,29 @@ Object.assign(OB.KAPITLER.find(k => k.id === 'fordoejelse'), {
   klar: true,
   intro: 'Hvordan bliver mad til energi og byggesten, og hvordan hænger kost og træning sammen? Til dig på 2. semester.'
 });
+
+// ---------- Tilføjet: blodsukker og insulin ----------
+Object.assign(OB.PLANCHER, {
+  'd-blodsukker': { t: 'Blodsukkerregulering', d: 'Insulin og glukagon holder blodsukkeret stabilt efter måltid, ved faste og under træning.', src: 'img/d-blodsukker.svg' }
+});
+OB.LEKTIONER.fordoejelse.push({
+  nr: 'VI', titel: 'Blodsukker og insulin', min: 9,
+  intro: 'Hjernen og musklerne skal hele tiden have sukker (glukose). Kroppen holder blodsukkeret inden for et smalt område ved hjælp af to hormoner, der arbejder mod hinanden.',
+  plancher: ['d-blodsukker'],
+  afsnit: [
+    { h: 'Normalt blodsukker', p: '<p>Fastende er blodsukkeret (plasmaglukose) normalt cirka <b>4 til 6 mmol/l</b>. Efter et måltid stiger det midlertidigt og falder derefter igen. Hjernen er meget afhængig af glukose, så et for lavt blodsukker giver hurtigt symptomer.</p>' },
+    { h: 'Insulin sænker blodsukkeret', p: '<p>Bugspytkirtlen har små øer (Langerhans’ øer). Her danner <b>beta-cellerne</b> hormonet <b>insulin</b>, når blodsukkeret stiger. Insulin:</p><ul><li>får muskel- og fedtceller til at optage glukose (via glukosetransportøren GLUT4),</li><li>får leveren og musklerne til at lagre glukose som <b>glykogen</b>,</li><li>fremmer lagring af fedt og hæmmer, at leveren danner ny glukose.</li></ul>' },
+    { h: 'Glukagon hæver blodsukkeret', p: '<p>Falder blodsukkeret, fx ved faste, frigiver <b>alfa-cellerne</b> hormonet <b>glukagon</b>. Det får leveren til at nedbryde glykogen til glukose (<b>glykogenolyse</b>) og danne ny glukose af aminosyrer og andre stoffer (<b>glukoneogenese</b>). Adrenalin, kortisol og væksthormon virker i samme retning.</p>' },
+    { h: 'Blodsukker og træning', p: '<p>Under træning falder insulin, mens glukagon og adrenalin stiger. Musklen kan også optage glukose <b>uden insulin</b>, fordi selve sammentrækningen får glukosetransportørerne til cellemembranen. Derfor sænker træning blodsukkeret. Efter træning er cellerne i en periode mere følsomme for insulin.</p>' },
+    { h: 'Diabetes', p: '<p>Ved <b>type 1-diabetes</b> ødelægger immunsystemet beta-cellerne, så der mangler insulin. Behandlingen er insulin. Ved <b>type 2-diabetes</b> virker insulin dårligere (insulinresistens), ofte sammen med overvægt og stillesiddende liv, og bugspytkirtlen kan med tiden producere for lidt. Diagnosen stilles bl.a. ved fastende plasmaglukose på mindst 7,0 mmol/l eller HbA1c på mindst 48 mmol/mol. Tjek grænserne mod din egen undervisning.</p><p>Højt blodsukker over lang tid skader små kar og nerver, bl.a. i øjne, nyrer og fødder.</p>' },
+    { h: 'For lavt blodsukker', p: '<p>Hypoglykæmi giver rysten, svedtendens, hjertebanken, sult og koncentrationsbesvær og kan ende med forvirring og bevidstløshed. Den kan opstå ved insulinbehandling, hvis man træner uden at spise. Første hjælp er hurtige kulhydrater, fx druesukker eller saft.</p>' }
+  ],
+  strukturer: [],
+  klinik: '<p>Til patienter med diabetes er træning gavnligt, men planlæg den. Ved type 1 kan træning give hypoglykæmi under og flere timer efter, så blodsukker måles før, under og efter, og hurtige kulhydrater skal være ved hånden. Ved type 2 forbedrer regelmæssig træning insulinfølsomheden og sænker HbA1c.</p>',
+  quiz: [
+    { q: 'Hvilke celler danner insulin?', a: ['Alfa-celler', 'Beta-celler i Langerhans’ øer', 'Leverceller', 'Muskelceller'], r: 1, x: 'Beta-cellerne danner insulin, alfa-cellerne glukagon.' },
+    { q: 'Hvad gør glukagon?', a: ['Sænker blodsukkeret', 'Får leveren til at frigive glukose og hæver blodsukkeret', 'Lagrer glukose i fedt', 'Nedbryder protein i tarmen'], r: 1, x: 'Glukagon øger glykogenolyse og glukoneogenese i leveren.' },
+    { q: 'Hvorfor sænker træning blodsukkeret?', a: ['Musklerne kan optage glukose uden insulin ved sammentrækning', 'Insulin stiger kraftigt', 'Leveren danner mere glukose', 'Fedtvæv optager sukker'], r: 0, x: 'Sammentrækningen får glukosetransportørerne til cellemembranen.' },
+    { q: 'Hvad er den grundlæggende årsag til type 1-diabetes?', a: ['Insulinresistens', 'Immunsystemet ødelægger beta-cellerne, så insulin mangler', 'For lidt glukagon', 'For meget kost'], r: 1, x: 'Det er en autoimmun sygdom.' }
+  ]
+});

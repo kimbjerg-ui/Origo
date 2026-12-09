@@ -1,9 +1,9 @@
-import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=24';
+import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=25';
 import { mount } from './viewer3d.js';
 import { eksamen } from './eksamen.js';
-import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=24';
-import { synopsis } from './synopsis.js?v=24';
-import { tutor } from './tutor.js?v=24';
+import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=25';
+import { synopsis } from './synopsis.js?v=25';
+import { tutor } from './tutor.js?v=25';
 startSprog();
 {
 const OB = window.OB;
@@ -33,7 +33,7 @@ function semWire() {
     const n = +b.dataset.sem, cur = Array.isArray(S.sem) ? S.sem.slice() : SEMS.slice();
     const nu = cur.includes(n) ? cur.filter(x => x !== n) : cur.concat(n);
     S.sem = nu.length === 0 ? SEMS.slice() : nu.length === SEMS.length ? null : nu.sort();
-    save(); route();
+    SIDX = null; EIDX = null; save(); route();
   });
 }
 const OVER = { ryg: ['trap', 'lat', 'rhomb', 'levsc', 'x:M. serratus posterior superior', 'x:M. serratus posterior inferior'], skulder: ['trap', 'delt', 'lat', 'pecmaj'], albue: ['brrad', 'prt', 'fcr', 'pl', 'fcu', 'ecrl', 'ecrb', 'ed', 'ecu', 'bic', 'tri', 'anc'] };
@@ -443,7 +443,7 @@ function lesson(kap, i) {
   const fig = { tab: l.anim ? 'an' : 'pl', p: 0, v: null };
   const body = $('#fBody');
   function plates() {
-    const pid = l.plancher[fig.p], p = OB.PLANCHER[pid];
+    const pid = l.plancher[fig.p], p = OB.PLANCHER[pid]; if (!p) { body.innerHTML = '<p class="mut">Der er ingen figurer til denne lektion endnu.</p>'; return; }
     body.innerHTML = `<div class="plate"><button class="pimg" id="pBig" aria-label="Åbn ${esc(p.t)} i fuld størrelse"><img src="${src(pid)}" alt="${esc(p.t)}"></button>
       <div class="pcap"><b>${p.os ? 'OpenStax' : p.src ? 'Diagram' : 'Fig. ' + esc(pid.slice(1).replace(/[a-z]+$/, ''))}</b> · ${esc(p.t)}. ${esc(p.d)}${p.os ? ' <span class="mut">CC BY 4.0</span>' : ''}</div>
       <div class="thumbs">${l.plancher.map((x, j) => `<button aria-pressed="${j === fig.p}" data-p="${j}" aria-label="${esc(OB.PLANCHER[x].t)}"><img src="${src(x)}" alt=""></button>`).join('')}</div></div>`;
@@ -885,7 +885,7 @@ function notes() {
   const fs = OB.FOR?.filer || [], fsel = (fs.length ? `<optgroup label="Holdets forelæsninger">${fs.map(f => `<option value="f:${f.id}"${cur && cur.k === 'f:' + f.id ? ' selected' : ''}>${esc(fNavn(f))}</option>`).join('')}</optgroup>` : '') + usel;
   const gl = egneLek(), grp = n => n.g || (n.k ? lesTitel(n.k) : '') || '';
   const grupper = [...new Set(L.map(grp))].sort((a, b) => !a - !b || a.localeCompare(b, 'da')).map(g => [g, L.filter(n => grp(n) === g)]);
-  const opts = KAPS.map(k => `<optgroup label="${esc(k.titel)}">${LES(k.id).map((l, i) => { const v = `${k.id}-${i + 1}`; return `<option value="${v}"${cur && cur.k === v ? ' selected' : ''}>${l.nr}. ${esc(l.titel)}</option>`; }).join('')}</optgroup>`).join('');
+  const opts = KAPS.filter(kapSyn).map(k => `<optgroup label="${esc(k.titel)}">${LES(k.id).map((l, i) => { const v = `${k.id}-${i + 1}`; return `<option value="${v}"${cur && cur.k === v ? ' selected' : ''}>${l.nr}. ${esc(l.titel)}</option>`; }).join('')}</optgroup>`).join('');
   app.innerHTML = `${stofTabs('noter')}<p class="lead" style="margin-bottom:26px">Skriv dine egne noter, eller indsæt tekst fra dine egne slides, bøger og forelæsninger. Noter, du skriver i en lektion, samles også her. Alt kan findes med søgningen øverst.</p>
   <div class="mine"><div class="mcol">
     <form class="card mform" id="nF"><h2>${cur ? 'Ret noten' : 'Ny note'}</h2>
@@ -935,19 +935,21 @@ let SIDX = null;
 function fastIdx() {
   if (SIDX) return SIDX;
   const a = [];
-  for (const k of KAPS) LES(k.id).forEach((l, i) => a.push({ g: 'Lektioner', t: l.titel, sub: `Kapitel ${k.nr} · ${k.titel}`, b: plain([l.intro, ...l.afsnit.map(x => x.h + '. ' + x.p), l.klinik].join(' ')), go: `#${k.id}-${i + 1}` }));
+  for (const k of KAPS.filter(kapSyn)) LES(k.id).forEach((l, i) => a.push({ g: 'Lektioner', t: l.titel, sub: `Kapitel ${k.nr} · ${k.titel}`, b: plain([l.intro, ...l.afsnit.map(x => x.h + '. ' + x.p), l.klinik].join(' ')), go: `#${k.id}-${i + 1}` }));
   for (const [k, m] of Object.entries(OB.MUSKLER)) if (kapsOf(k).length) a.push({ g: 'Muskler', t: m.n, sub: m.g, b: `Udspring: ${m.o}. Hæfte: ${m.i}. Innervation: ${m.inn} (${m.rod}). Funktion: ${m.f}.`, look: k });
   for (const [k, n] of Object.entries(OB.NERVER)) a.push({ g: 'Nerver', t: n.n, sub: n.rod, b: `${n.fra}. Forsyner ${n.til}. ${n.note || ''}`, look: 'n:' + k });
   for (const [k, b] of Object.entries(OB.KNOGLER)) a.push({ g: 'Knogler', t: b.n, sub: b.da, b: b.punkter.join(', '), look: k });
-  for (const [id, p] of Object.entries(OB.PLANCHER)) a.push({ g: 'Figurer', t: p.t, sub: p.os ? 'OpenStax' : p.src ? 'Diagram' : "Gray's Anatomy", b: p.d || '', plate: id });
+  const synlig = new Set(KAPS.filter(kapSyn).flatMap(k => LES(k.id).flatMap(l => l.plancher || []))), skjult = new Set(KAPS.filter(k => !kapSyn(k)).flatMap(k => LES(k.id).flatMap(l => l.plancher || [])));
+  for (const [id, p] of Object.entries(OB.PLANCHER)) if (synlig.has(id) || !skjult.has(id)) a.push({ g: 'Figurer', t: p.t, sub: p.os ? 'OpenStax' : p.src ? 'Diagram' : "Gray's Anatomy", b: p.d || '', plate: id });
   return SIDX = a;
 }
 let EIDX = null;
 function eksIdx() {
   const E = OB.EKS; if (!E) return [];
   return EIDX ||= [
-    ...(E.REG || []).map(r => ({ g: 'Eksamen', t: r.n, sub: 'Eksamen · region ' + [].concat(r.nr).join(' og '), b: plain(`${r.kort}. ${r.ov || ''}`), go: '#eks/' + r.id })),
-    ...(E.GQ || []).map(q => ({ g: 'Eksamen', t: q.t, sub: 'Eksamen · generelt spørgsmål ' + q.nr, b: plain(q.q), go: '#eks/' + q.id }))
+    ...(E.EX || []).filter(x => x.type !== 'Forel' && (semOn(2) || semOn(3))).map(x => ({ g: 'Eksamen', t: x.titel, sub: 'Eksamen · fysiologi · ' + x.emne, b: plain(`${x.q} ${(x.keys || []).join('. ')} ${(x.svar || []).map(v => v[1]).join(' ')}`), go: '#eks/' + x.id })),
+    ...(semOn(2) ? (E.REG || []) : []).map(r => ({ g: 'Eksamen', t: r.n, sub: 'Eksamen · region ' + [].concat(r.nr).join(' og '), b: plain(`${r.kort}. ${r.ov || ''}`), go: '#eks/' + r.id })),
+    ...(semOn(2) ? (E.GQ || []) : []).map(q => ({ g: 'Eksamen', t: q.t, sub: 'Eksamen · generelt spørgsmål ' + q.nr, b: plain(q.q), go: '#eks/' + q.id }))
   ];
 }
 function egneIdx() {
