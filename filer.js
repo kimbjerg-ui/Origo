@@ -2,8 +2,10 @@
 // Filerne læses i browseren og gemmes kun på denne enhed (IndexedDB). Intet sendes til en server.
 // PowerPoint (.pptx): tekst, billeder og underviserens noter pr. slide. PDF: hver side som billede plus teksten.
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/';
-const JSZIP = 'vendor/jszip.min.js?v=28'; // JSZip 3.10.2 (MIT), samme fil som fra npm, nu hostet her
-const MAX_MB = 150, MAX_SIDER = 400;
+const JSZIP = 'vendor/jszip.min.js?v=29'; // JSZip 3.10.2 (MIT), samme fil som fra npm, nu hostet her
+const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const MAX_MB = 150, MAX_SIDER = 400, MAX_BILLEDER = 40;
+const BILL_EXT = ['png', 'jpg', 'jpeg', 'webp'];
 let X; // kontekst fra app.js
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -27,7 +29,7 @@ const fjern = id => tx('readwrite', s => s.delete(id));
 
 // Oversigt uden billeder, til lister og søgning. Opdateres efter hver ændring.
 let META = [];
-const metaOf = f => ({ id: f.id, navn: f.navn, fil: f.fil, typ: f.typ, u: f.u, sky: !!f.sky, kunTekst: !!f.kunTekst, antal: f.slides.length, s: f.slides.map(s => ({ nr: s.nr, t: s.t, x: [s.t, ...s.l, s.n].filter(Boolean).join(' ') })) });
+const metaOf = f => ({ bil: !!f.bil, id: f.id, navn: f.navn, fil: f.fil, typ: f.typ, u: f.u, sky: !!f.sky, kunTekst: !!f.kunTekst, antal: f.slides.length, s: f.slides.map(s => ({ nr: s.nr, t: s.t, x: [s.t, ...s.l, s.n].filter(Boolean).join(' ') })) });
 export const filMeta = () => META;
 export async function filIndlaes() {
   try { META = (await tx('readonly', s => s.getAll())).map(metaOf).sort((a, b) => b.u - a.u); } catch (e) { META = []; }
@@ -185,6 +187,38 @@ async function laesDocx(buf, vis) {
   return { slides: slides.slice(0, 300), media: {} };
 }
 
+// Billeder (fotos af tavler, noter eller bøger): hver fil bliver en side. Teksten læses i browseren med Tesseract (dansk og engelsk).
+// Første gang hentes sprogdata (ca. 15 MB). Intet sendes til en server, og det koster ingen credits.
+async function laesBilleder(fs, vis) {
+  if (fs.length > MAX_BILLEDER) throw new Error('mange');
+  if (!window.Tesseract) await script(TESS);
+  vis('Gør OCR-læseren klar. Første gang henter den sprogdata …');
+  const w = await window.Tesseract.createWorker('dan+eng', 1, { logger: m => { if (m.status === 'recognizing text') vis(`${m.workerId ? '' : ''}Læser tekst: ${Math.round(m.progress * 100)} %`); else if (/loading|initializ/.test(m.status || '')) vis('Henter sprogdata …'); } });
+  const slides = [], media = {};
+  try {
+    for (const [i, f] of fs.entries()) {
+      vis(`Billede ${i + 1} af ${fs.length} …`);
+      const blob = await mindre(f, 1800);
+      const { data } = await w.recognize(blob);
+      const linjer = (data.text || '').split('\n').map(x => x.trim().replace(/\s+/g, ' ')).filter(x => (x.match(/[A-Za-zÆØÅæøå0-9]/g) || []).length >= 3);
+      media['s' + (i + 1)] = blob;
+      slides.push({ nr: i + 1, t: (linjer[0] || '').slice(0, 200), l: linjer.slice(1), n: '', b: ['s' + (i + 1)], side: true });
+    }
+  } finally { await w.terminate(); }
+  return { slides, media };
+}
+async function indlaesBilleder(fs, vis) {
+  fs = [...fs].sort((a, b) => a.name.localeCompare(b.name, 'da', { numeric: true }));
+  if (fs.some(f => f.size > 30e6)) throw new Error('stor');
+  const r = await laesBilleder(fs, vis);
+  if (!r.slides.some(s => s.t)) throw new Error('ingentekst');
+  const nu = new Date(), navn = fs.length === 1 ? fs[0].name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim() : `Billeder ${nu.getDate()}.${nu.getMonth() + 1}`;
+  const f = { id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), navn, fil: fs.length === 1 ? fs[0].name : `${fs.length} billeder`, typ: 'pdf', bil: true, u: Date.now(), ...r };
+  vis('Gemmer …'); await gem(f);
+  try { navigator.storage?.persist?.(); } catch (e) { }
+  return f;
+}
+
 async function laesPdf(buf, vis) {
   const pdfjs = await import(PDFJS + 'pdf.min.mjs');
   pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
@@ -228,6 +262,8 @@ const FEJL = {
   doc: 'Det gamle Word-format (.doc) kan ikke læses. Åbn filen i Word, vælg Gem som og gem som .docx eller PDF.',
   ppt: 'Det gamle PowerPoint-format (.ppt) kan ikke læses. Åbn filen i PowerPoint, vælg Gem som og gem som .pptx eller PDF.',
   andet: 'Origo kan læse PowerPoint (.pptx), Word (.docx) og PDF. Fra Keynote og Google Slides: vælg Eksportér eller Download som PDF eller PowerPoint.',
+  mange: `Højst ${MAX_BILLEDER} billeder ad gangen. Del dem op i flere hold.`,
+  ingentekst: 'Jeg kunne ikke læse tekst i billedet. Tag et skarpere foto med god belysning, hvor teksten fylder meget, og prøv igen.',
   stor: `Filen er over ${MAX_MB} MB. Gem den som PDF i mindre kvalitet, eller del den op.`,
   tom: 'Der var ingen slides i filen.',
   format: 'Filen kunne ikke læses som PowerPoint. Prøv at gemme den som PDF.',
@@ -258,17 +294,24 @@ async function liste() {
     : '<p class="fkvote mut">Log ind, så kommer teksten fra dine filer med på alle dine enheder.</p>';
   X.app.innerHTML = `${X.tabs('filer')}
   <p class="lead" style="margin-bottom:22px">Læg underviserens PowerPoint eller PDF ind, så kan du bladre i den, søge i den, skrive noter og lave kort ud fra den. Filerne deles aldrig med andre.</p>${prof}
-  <label class="drop" id="drop"><input type="file" id="fIn" accept=".pptx,.docx,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" multiple>
+  <label class="drop" id="drop"><input type="file" id="fIn" accept=".pptx,.docx,.pdf,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" multiple>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-    <b>Vælg PowerPoint, Word eller PDF</b><span class="mut">eller træk filerne herind · .pptx, .docx og .pdf</span></label>
+    <b>Vælg PowerPoint, Word, PDF eller billeder</b><span class="mut">eller træk filerne herind · .pptx, .docx, .pdf og fotos (teksten i billeder læses automatisk)</span></label>
   <p class="fstat" id="fSt" role="status"></p>
   ${META.length ? `<div class="mhead" style="margin-top:26px"><h2>Dine filer <span class="mut">${META.length}</span></h2></div>
-  <div class="fgrid">${META.map(f => `<a class="etile efile" href="#filer/${f.id}"><span class="ftyp">${f.typ === 'pdf' ? 'PDF' : f.typ === 'docx' ? 'Word' : 'PowerPoint'}</span><span class="et">${esc(f.navn)}</span><span class="es">${f.antal} ${f.typ === 'pdf' ? 'sider' : f.typ === 'docx' ? 'afsnit' : 'slides'} · lagt ind ${naar(f.u)}</span><span class="fsted">${f.kunTekst ? 'Fra din profil · kun tekst' : f.sky ? 'På denne enhed og din profil' : 'Kun på denne enhed'}</span><span class="em">${esc(f.fil)}</span></a>`).join('')}</div>`
+  <div class="fgrid">${META.map(f => `<a class="etile efile" href="#filer/${f.id}"><span class="ftyp">${f.bil ? 'Billeder' : f.typ === 'pdf' ? 'PDF' : f.typ === 'docx' ? 'Word' : 'PowerPoint'}</span><span class="et">${esc(f.navn)}</span><span class="es">${f.antal} ${f.typ === 'pdf' ? 'sider' : f.typ === 'docx' ? 'afsnit' : 'slides'} · lagt ind ${naar(f.u)}</span><span class="fsted">${f.kunTekst ? 'Fra din profil · kun tekst' : f.sky ? 'På denne enhed og din profil' : 'Kun på denne enhed'}</span><span class="em">${esc(f.fil)}</span></a>`).join('')}</div>`
     : '<p class="mut" style="margin-top:22px">Du har ikke lagt nogen filer ind endnu.</p>'}
   <p class="mut small" style="margin-top:22px">${plads ? plads + ' ' : ''}På profilen gemmes kun teksten. Billederne bliver på den enhed, hvor du lagde filen ind. Tip: på iPhone bliver filerne bedst gemt, når Origo er installeret på hjemmeskærmen.</p>`;
   const inp = $('#fIn'), drop = $('#drop'), st = $('#fSt');
   async function tag(fs) {
     let sidst = null, n = 0;
+    const bill = fs.filter(f => BILL_EXT.includes(f.name.split('.').pop().toLowerCase())), heic = fs.filter(f => /\.(heic|heif)$/i.test(f.name));
+    if (heic.length) { st.innerHTML = '<b>HEIC-billeder kan ikke læses.</b> Vælg dem fra Fotos i stedet, så bliver de lagt ind som JPEG, eller send dem til dig selv som JPEG.'; st.classList.add('fejl'); return; }
+    if (bill.length) {
+      try { sidst = await indlaesBilleder(bill, t => st.textContent = t); n++; }
+      catch (e) { console.error(e); st.innerHTML = `<b>Billeder:</b> ${esc(e?.message === 'ingentekst' || e?.message === 'mange' || e?.message === 'stor' ? fejlTekst(e) : 'Læseren kunne ikke hentes eller billedet kunne ikke læses. Tjek din internetforbindelse, og prøv igen.')}`; st.classList.add('fejl'); return; }
+      fs = fs.filter(f => !bill.includes(f));
+    }
     for (const f of fs) {
       try { sidst = await indlaes(f, t => st.textContent = `${f.name}: ${t}`); n++; }
       catch (e) { console.error(e); st.innerHTML = `<b>${esc(f.name)}:</b> ${esc(fejlTekst(e))}`; st.classList.add('fejl'); return; }
@@ -292,7 +335,7 @@ async function viser(id, nr) {
   const S = f.slides, n = S.length, pdf = f.typ === 'pdf', side = pdf && !f.kunTekst, ord = pdf ? 'Side' : f.typ === 'docx' ? 'Afsnit' : 'Slide';
   let i = Math.min(Math.max(nr, 1), n) - 1;
   const bil = {}; for (const [k, b] of Object.entries(f.media)) bil[k] = url(b);
-  X.app.innerHTML = `<div class="ehead"><a class="eback" href="#filer">← Dine filer</a><div class="kick">${pdf ? 'PDF' : f.typ === 'docx' ? 'Word' : 'PowerPoint'} · ${n} ${pdf ? 'sider' : f.typ === 'docx' ? 'afsnit' : 'slides'}</div>
+  X.app.innerHTML = `<div class="ehead"><a class="eback" href="#filer">← Dine filer</a><div class="kick">${f.bil ? 'Billeder' : pdf ? 'PDF' : f.typ === 'docx' ? 'Word' : 'PowerPoint'} · ${n} ${pdf ? 'sider' : f.typ === 'docx' ? 'afsnit' : 'slides'}</div>
     <h1>${esc(f.navn)}</h1><div class="frename"><button class="btn acc sm" id="uAI"><span aria-hidden="true">✦</span> Lav kort med AI</button><button class="pill" id="uRen">Omdøb</button><button class="pill" id="uDel">Slet</button><span class="mut small">${esc(f.fil)}</span></div>${f.kunTekst ? '<p class="mut small" style="margin:6px 0 0">Hentet fra din profil. Billederne ligger kun på den enhed, hvor filen blev lagt ind.</p>' : ''}</div>
     <div class="esearch"><input type="search" id="uQ" placeholder="Søg i filen" aria-label="Søg i filen"><span class="note" id="uQn"></span></div>
     <div class="uhits" id="uHits" hidden></div>

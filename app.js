@@ -1,9 +1,9 @@
-import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=28';
+import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=29';
 import { mount } from './viewer3d.js';
 import { eksamen, eksForLekt } from './eksamen.js';
-import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=28';
-import { synopsis } from './synopsis.js?v=28';
-import { tutor } from './tutor.js?v=28';
+import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=29';
+import { synopsis } from './synopsis.js?v=29';
+import { tutor } from './tutor.js?v=29';
 startSprog();
 {
 const OB = window.OB;
@@ -25,23 +25,30 @@ const LES = id => OB.LEKTIONER[id];
 // Fravalgte kapitler skjules, men er stadig i appen, og fremgangen bevares.
 const SEM = { bevaegelser: [1, 2], knogler: [1, 2], skulder: [1, 2], albue: [1, 2], hofte: [1, 2], fod: [1, 2], ryg: [1, 2], patologi: [1], fordoejelse: [2], kredslob: [2, 3], fysiologi: [2, 3] };
 const SEMS = [...new Set(Object.values(SEM).flat())].sort();
-const semOn = n => !Array.isArray(S.sem) || S.sem.includes(n);
-const kapSyn = k => !SEM[k.id] || SEM[k.id].some(semOn);
-const semBar = () => `<div class="sembar" role="group" aria-label="Semestre"><span class="mut">Mine semestre</span>${SEMS.map(n => `<button type="button" class="chip semc${semOn(n) ? ' on' : ''}" data-sem="${n}" aria-pressed="${semOn(n)}">${n}. semester</button>`).join('')}</div>`;
+// Semestrene er fysioterapiens (KP). Andre uddannelser ser alt, undtagen at sygepleje og andre sundhedsfag får led- og regionsanatomien skjult som fordybelse, indtil de slår den til.
+const ikkeFys = () => !!S.udd && S.udd !== 'fys';
+const FORDYB = new Set(['skulder', 'albue', 'hofte', 'fod', 'ryg']);
+const fordybSkjult = () => (S.udd === 'syg' || S.udd === 'andre') && !S.alle;
+const semOn = n => ikkeFys() || !Array.isArray(S.sem) || S.sem.includes(n);
+const kapSyn = k => !(FORDYB.has(k.id) && fordybSkjult()) && (!SEM[k.id] || SEM[k.id].some(semOn));
+const alleBar = () => (S.udd === 'syg' || S.udd === 'andre') ? `<div class="sembar" role="group" aria-label="Fordybelse"><span class="mut">Led og regioner (skulder, albue, hofte, fod, ryg)</span><button type="button" class="chip semc${S.alle ? ' on' : ''}" data-alle aria-pressed="${!!S.alle}">${S.alle ? 'Vises' : 'Skjult som fordybelse'}</button></div>` : '';
+const semBar = () => ikkeFys() ? alleBar() : `<div class="sembar" role="group" aria-label="Semestre"><span class="mut">Mine semestre</span>${SEMS.map(n => `<button type="button" class="chip semc${semOn(n) ? ' on' : ''}" data-sem="${n}" aria-pressed="${semOn(n)}">${n}. semester</button>`).join('')}</div>`;
 // Min profil: uddannelse og mål. Gemmes i S og følger med brugerens data.
 const profilKort = () => `<section class="profil card" aria-labelledby="pf"><h2 id="pf">Min profil</h2>
   <p class="mut">Vælg din uddannelse. Anatomi og fysiologi i Origo gælder alle sundhedsuddannelser.</p>
   <div class="sembar" role="group" aria-label="Uddannelse">${UDD.map(([k, t]) => `<button type="button" class="chip semc${S.udd === k ? ' on' : ''}" data-udd="${k}" aria-pressed="${S.udd === k}">${t}</button>`).join('')}</div>
   ${S.udd === 'andre' ? `<input class="pfin" id="pfAndet" type="text" maxlength="60" value="${esc(S.uddAndet)}" placeholder="Hvilken uddannelse? Fx radiografi, jordemoder, bioanalytiker" aria-label="Din uddannelse">` : ''}
   <input class="pfin" id="pfMaal" type="text" maxlength="140" value="${esc(S.maal)}" placeholder="Dit mål, fx bestå anatomieksamen i januar" aria-label="Dit mål">
-  ${S.udd && S.udd !== 'fys' ? '<p class="mut small">Eksamensforløbet og synopsis-hjælperen er skrevet til fysioterapi. Resten af indholdet kan alle bruge.</p>' : ''}</section>`;
+  ${S.udd && S.udd !== 'fys' ? `<p class="mut small">Eksamensforløbet og synopsis-hjælperen er skrevet til fysioterapi. Anatomi, fysiologi, kredsløb, fordøjelse og patologi kan du bruge som de er.${S.udd === 'syg' || S.udd === 'andre' ? ' Led- og regionsanatomien er skjult som fordybelse, og du kan slå den til under Kapitler.' : ''} Sygepleje- og andre uddannelsesspecifikke cases er ikke lavet endnu.</p>` : ''}</section>`;
 function profilWire() {
-  $$('[data-udd]').forEach(b => b.onclick = () => { S.udd = S.udd === b.dataset.udd ? '' : b.dataset.udd; save(); route(); });
+  $$('[data-udd]').forEach(b => b.onclick = () => { S.udd = S.udd === b.dataset.udd ? '' : b.dataset.udd; SIDX = null; EIDX = null; save(); route(); });
+  $$('[data-alle]').forEach(b => b.onclick = () => { S.alle = !S.alle; SIDX = null; EIDX = null; save(); route(); });
   const m = $('#pfMaal'), o = $('#pfAndet');
   if (m) m.onchange = () => { S.maal = m.value.trim().slice(0, 140); save(); };
   if (o) o.onchange = () => { S.uddAndet = o.value.trim().slice(0, 60); save(); };
 }
 function semWire() {
+  $$('[data-alle]').forEach(b => b.onclick = () => { S.alle = !S.alle; SIDX = null; EIDX = null; save(); route(); });
   $$('[data-sem]').forEach(b => b.onclick = () => {
     const n = +b.dataset.sem, cur = Array.isArray(S.sem) ? S.sem.slice() : SEMS.slice();
     const nu = cur.includes(n) ? cur.filter(x => x !== n) : cur.concat(n);
@@ -72,6 +79,7 @@ if (!Array.isArray(S.mine)) S.mine = [];
 if (!S.fejl || typeof S.fejl !== 'object' || Array.isArray(S.fejl)) S.fejl = {};
 const UDD = [['fys', 'Fysioterapi'], ['syg', 'Sygepleje'], ['erg', 'Ergoterapi'], ['med', 'Medicin'], ['andre', 'Andre sundhedsfag']];
 if (!UDD.some(([k]) => k === S.udd)) S.udd = '';
+S.alle = !!S.alle;
 S.uddAndet = String(S.uddAndet || '').slice(0, 60); S.maal = String(S.maal || '').slice(0, 140);
 if (!Array.isArray(S.noter)) S.noter = [];
 if (!S.fnavn || typeof S.fnavn !== 'object') S.fnavn = {};
@@ -178,7 +186,7 @@ function privatliv() {
   <p class="lead">Kort sagt: du kan bruge alt uden profil. Opretter du en profil, gemmer vi kun det, der skal til for at din fremgang følger dig.</p>
   <h2>Uden profil</h2><p>Din fremgang (færdige lektioner, quizsvar, repetitionskort, dine egne kort, XP, eksamensdato og en evt. holdkode) gemmes kun i din egen browser. Intet sendes til os.</p>
   <h2>Med profil</h2><p>Vi gemmer din e-mail, en krypteret version af din adgangskode og din fremgang. Data ligger hos Supabase på servere i EU. Vi bruger dem kun til at vise dig din egen fremgang: de sælges ikke, deles ikke og bruges ikke til reklame. Andre brugere kan ikke se dine data.</p>
-  <h2>Dine egne filer</h2><p>PowerPoints, Word-filer og PDF'er, du lægger ind under Mit stof, læses i din browser og gemmes på den enhed, du bruger. Er du logget ind, gemmes teksten fra filerne (ikke billederne) også på din profil hos Supabase i EU, så du har den på alle dine enheder. Kun du kan se dine filer, de deles aldrig med andre, og du kan slette dem når som helst. Bruger du «Lav kort med AI», sendes teksten fra den valgte fil (aldrig billederne) til Claude fra Anthropic, som laver kortforslagene. Teksten bruges kun til det. Læg kun materiale ind, du selv har adgang til gennem din uddannelse, og del det ikke videre.</p><h2>Cookies og sporing</h2><p>Origo bruger ingen reklame- eller statistikcookies. Når du er logget ind, gemmer browseren en login-nøgle, så du ikke skal logge ind hver gang.</p>
+  <h2>Dine egne filer</h2><p>PowerPoints, Word-filer, PDF'er og billeder, du lægger ind under Mit stof, læses i din browser og gemmes på den enhed, du bruger. Er du logget ind, gemmes teksten fra filerne (ikke billederne) også på din profil hos Supabase i EU, så du har den på alle dine enheder. Kun du kan se dine filer, de deles aldrig med andre, og du kan slette dem når som helst. Bruger du «Lav kort med AI», sendes teksten fra den valgte fil (aldrig billederne) til Claude fra Anthropic, som laver kortforslagene. Teksten bruges kun til det. Læg kun materiale ind, du selv har adgang til gennem din uddannelse, og del det ikke videre.</p><h2>Cookies og sporing</h2><p>Origo bruger ingen reklame- eller statistikcookies. Når du er logget ind, gemmer browseren en login-nøgle, så du ikke skal logge ind hver gang.</p>
   <h2>Dine rettigheder</h2><p>Du kan til enhver tid slette din profil og al gemt fremgang: tryk på profilknappen øverst og vælg «Slet min profil». Spørgsmål kan sendes til Kim Bjerg, der står bag Origo.</p>
   <p class="mut">Plancher og 3D-modeller er under åbne licenser, se bunden af siden. Forelæsningsmaterialet er holdets og er låst med en holdkode.</p></article>`;
 }
@@ -1105,7 +1113,7 @@ function route() {
   else if (h === 'privatliv') privatliv();
   else if (h === 'synopsis') synopsis({ app, S, save, toast });
   else if (h === 'overblik') overblik();
-  else if (h === 'tutor' || h.startsWith('tutor/')) eksLoad().then(() => location.hash.slice(1) === h && tutor({ start: (p => ({ kap: p[1] || '', q: decodeURIComponent(p[2] || '') }))(h.split('/')), filer: filMeta, eksFor: eksForLekt, app, S, OB, save, $, visKap: kapSyn, noteHref: k => k ? kHref(k) : '#noter', fejl: (kap, o) => noteFejl('t:' + o.q.slice(0, 80), { k: kap, q: o.q, a: o.valg.find(v => v.ok).t, d: o.valg.filter(v => !v.ok).map(v => v.t), x: o.x }) }));
+  else if (h === 'tutor' || h.startsWith('tutor/')) eksLoad().then(() => location.hash.slice(1) === h && tutor({ start: (p => ({ kap: p[1] || '', q: decodeURIComponent(p[2] || '') }))(h.split('/')), filer: filMeta, eksFor: eksForLekt, app, S, OB, save, $, visKap: kapSyn, noteHref: k => k ? kHref(k) : '#noter', udd: S.udd, fejl: (kap, o) => noteFejl('t:' + o.q.slice(0, 80), { k: kap, q: o.q, a: o.valg.find(v => v.ok).t, d: o.valg.filter(v => !v.ok).map(v => v.t), x: o.x }) }));
   else if (h === 'eksamen' || h.startsWith('eks/')) { eksamen({ app, S, save, src, openPlate, route, noteBox, noteWire }, h.slice(4)); }
   else home();
   window.scrollTo(0, 0);

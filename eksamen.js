@@ -436,6 +436,10 @@ function oral(items) {
 
 // ---------- indgang ----------
 export async function eksamen(ctx, path) {
+  await eksamenInd(ctx, path);
+  if ((!path || !['prove', 'fys', 'ordbog'].includes(path) && !path.startsWith('f-') && !item(path)) && ctx.S.udd && ctx.S.udd !== 'fys') ctx.app.insertAdjacentHTML('afterbegin', '<p class="card" style="padding:12px 16px;margin-bottom:16px"><b>Eksamensforløbet er skrevet til fysioterapi (KP).</b> Spørgsmålene om anatomi og fysiologi kan du stadig bruge til at øve dig, men opgavekrav og synopsis gælder ikke din uddannelse.</p>');
+}
+async function eksamenInd(ctx, path) {
   X = ctx;
   X.app.innerHTML = '<div class="eks eload"><span class="eyebrow">Henter eksamensstof …</span></div>';
   try { await load(); } catch (e) { X.app.innerHTML = '<p>Eksamensstoffet kunne ikke hentes. Prøv at genindlæse siden.</p>'; return; }
