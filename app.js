@@ -953,11 +953,11 @@ function lookup() {
     $('#lres').innerHTML = hit.length ? ['Muskler', 'Nerver', 'Knogler', 'Plancher'].map(g => { const h = hit.filter(x => x.g === g); return h.length ? `<div class="grp">${g}</div>` + h.map(x => `<button data-k="${x.k}" aria-pressed="${x.k === lsel}">${esc(x.t)}</button>`).join('') : ''; }).join('') : '<p class="mut" style="padding:14px;margin:0">Ingen træf.</p>';
   }
   const gal = ids => `<div class="gal">${ids.map(id => `<button data-pl="${id}"${OB.PLANCHER[id].sv ? ' class="sv"' : ''}><img src="${src(id)}" alt="" loading="lazy"><span>${esc(OB.PLANCHER[id].t)}</span></button>`).join('')}</div>`;
-  const galG = () => { const ids = Object.keys(OB.PLANCHER), gr = [...new Set(ids.map(i => OB.PLANCHER[i].sv ? OB.PLANCHER[i].g : 'Plancher'))]; return gr.map(g => { const l = ids.filter(i => (OB.PLANCHER[i].sv ? OB.PLANCHER[i].g : 'Plancher') === g); return `<h3 class="galh">${esc(g === 'Plancher' ? 'Plancher' : g === 'Anatomi' ? 'Anatomiske illustrationer' : 'Fysiologi')} <span class="mut">${l.length}</span></h3>${gal(l)}`; }).join(''); };
+  const galG = () => { const ids = Object.keys(OB.PLANCHER).filter(i => OB.PLANCHER[i].sv), gr = [...new Set(ids.map(i => OB.PLANCHER[i].sv ? OB.PLANCHER[i].g : 'Plancher'))]; return gr.map(g => { const l = ids.filter(i => (OB.PLANCHER[i].sv ? OB.PLANCHER[i].g : 'Plancher') === g); return `<h3 class="galh">${esc(g === 'Plancher' ? 'Plancher' : g === 'Anatomi' ? 'Anatomiske illustrationer' : 'Fysiologi')} <span class="mut">${l.length}</span></h3>${gal(l)}`; }).join(''); };
   async function det(k) {
     lsel = k; list($('#lq').value); const d = $('#ldet');
     if (!k || k === 'plancher') {
-      d.innerHTML = `<h2>Plancher og illustrationer</h2><p class="mut" style="margin:0">${Object.keys(OB.PLANCHER).length} billeder. Tryk på et billede for at se det i fuld størrelse.</p>${galG()}`;
+      d.innerHTML = `<h2>Plancher fra Gray's Anatomy</h2><p class="mut" style="margin:0">${Object.keys(OB.PLANCHER).filter(i => !OB.PLANCHER[i].sv).length} plancher. Tryk på en for at se den i fuld størrelse.</p>${gal(Object.keys(OB.PLANCHER).filter(i => !OB.PLANCHER[i].sv))}${Object.keys(OB.PLANCHER).some(i => OB.PLANCHER[i].sv) ? `<h2 style="margin-top:34px">Anatomiske illustrationer</h2><p class="mut" style="margin:0">${Object.keys(OB.PLANCHER).filter(i => OB.PLANCHER[i].sv).length} illustrationer. Tryk på en for at se den i fuld størrelse.</p>${galG()}` : ''}`;
       d.onclick = e => { const b = e.target.closest('[data-pl]'); if (b) openPlate(b.dataset.pl); };
       return;
     }
