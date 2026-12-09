@@ -1,10 +1,10 @@
-import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=34';
+import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=35';
 import { mount } from './viewer3d.js';
 import { eksamen, eksForLekt } from './eksamen.js';
-import { grupper, gruppeSync } from './grupper.js?v=34';
-import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd, filTekst, filTilfoej } from './filer.js?v=34';
-import { synopsis } from './synopsis.js?v=34';
-import { tutor } from './tutor.js?v=34';
+import { grupper, gruppeSync } from './grupper.js?v=35';
+import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd, filTekst, filTilfoej } from './filer.js?v=35';
+import { synopsis } from './synopsis.js?v=35';
+import { tutor } from './tutor.js?v=35';
 startSprog();
 {
 const OB = window.OB;
@@ -117,7 +117,7 @@ function setCloud(st) { CLOUD.state = st; chips(); }
 (async () => {
   if (!CFG.supabaseUrl || !CFG.supabaseKey) return;
   try {
-    const { createClient } = await import('./vendor/supabase/supabase.js?v=34');
+    const { createClient } = await import('./vendor/supabase/supabase.js?v=35');
     CLOUD.sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } });
     const { data } = await CLOUD.sb.auth.getSession();
     if (data.session) { CLOUD.user = data.session.user; await pull(); } else setCloud('ude');
@@ -140,7 +140,7 @@ function konto(mode) {
   } else if (CLOUD.user) {
     d.innerHTML = `<div class="accb"><div class="eyebrow">Din profil</div><h2>${esc(CLOUD.user.email)}</h2>
       <p class="mut">${{ ok: 'Din fremgang er gemt på profilen og følger dig på alle enheder.', henter: 'Henter din fremgang …', fejl: 'Kunne ikke gemme på profilen lige nu. Fremgangen er gemt i browseren og sendes, når forbindelsen er tilbage.' }[CLOUD.state] || ''}</p>
-      <div class="accr"><button class="btn acc" data-out>Log ud</button><a class="btn" href="#privatliv" data-x>Privatliv</a><button class="btn" data-x>Luk</button></div>
+      <div class="accr"><button class="btn acc" data-out>Log ud</button><a class="btn" href="#privatliv" data-x>Privatliv</a><a class="btn" href="#vilkaar" data-x>Vilkår</a><button class="btn" data-x>Luk</button></div>
       <details class="accdel"><summary>Slet min profil</summary><p class="mut">Profilen og al gemt fremgang slettes for altid. Det kan ikke fortrydes.</p><button class="btn warn" data-del>Slet profil og fremgang</button></details>
       <p class="accm" role="status"></p></div>`;
   } else {
@@ -150,6 +150,7 @@ function konto(mode) {
       <label>E-mail<input type="email" name="e" autocomplete="email" required></label>
       <label>Adgangskode<input type="password" name="p" autocomplete="${up ? 'new-password' : 'current-password'}" minlength="6" required>${up ? '<small class="mut">Mindst 6 tegn.</small>' : ''}</label>
       ${up ? '<p class="mut acct">Vi gemmer kun din e-mail og din fremgang. <a href="#privatliv" data-x>Sådan behandler vi dine data</a>.</p>' : ''}
+      ${up ? '<label class="chk"><input type="checkbox" name="v" required> Jeg er fyldt 18 år og accepterer <a href="#vilkaar" data-x>vilkårene</a>.</label>' : ''}
       <div class="accr"><button class="btn acc" type="submit">${up ? 'Opret profil' : 'Log ind'}</button><button class="btn" type="button" data-x>Annullér</button></div>
       <p class="accm" role="status"></p>
       <p class="acct">${up ? 'Har du allerede en profil? <a href="#" data-sw="ind">Log ind</a>' : 'Ny her? <a href="#" data-sw="op">Opret en profil</a>'}</p></form>`;
@@ -190,6 +191,20 @@ function privatliv() {
   <h2>Dine egne filer</h2><p>PowerPoints, Word-filer, PDF'er og billeder, du lægger ind under Mit stof, læses i din browser og gemmes på den enhed, du bruger. Er du logget ind, gemmes teksten fra filerne (ikke billederne) også på din profil hos Supabase i EU, så du har den på alle dine enheder. Kun du kan se dine filer. De deles ikke med andre, medmindre du selv deler en fil i en studiegruppe, og du kan slette dem når som helst. Bruger du «Lav kort med AI», sendes teksten fra den valgte fil (aldrig billederne) til Claude fra Anthropic, som laver kortforslagene. Teksten bruges kun til det. Læg kun materiale ind, du selv har adgang til gennem din uddannelse, og del det ikke videre.</p><h2>Studiegrupper</h2><p>Opretter eller deltager du i en studiegruppe, kan de andre i gruppen se dit kaldenavn og disse tal: din streak, dine point, hvor mange lektioner du har gennemført, og hvor mange kort der sidder. De ser aldrig dine fejl, svar eller noter. Det, du selv vælger at dele, ligger i gruppen og kan ses af alle medlemmer: kort, noter, filer (kun tekst, aldrig billeder) og dine point i en quiz-udfordring. Del kun materiale, du har lov til at dele. Underviserens slides og bøger er ofte beskyttet af ophavsret. Ingen uden for gruppen kan se noget af det. Man kommer kun med i en gruppe med dens kode, og ejeren kan fjerne medlemmer og lave en ny kode.</p><p>Forlader du en gruppe, fjernes din fremgang og dine udfordringssvar fra den. Kort, noter og filer, du har delt, bliver i gruppen, og kopier, andre har taget, bliver hos dem, men du kan bede ejeren om at slette det delte. Sletter du din profil, slettes alt, du har delt, også. Er du ejer, bør du forlade gruppen først, så ejerskabet går videre til et andet medlem. Ellers slettes hele gruppen sammen med din profil.</p><h2>Cookies og sporing</h2><p>Origo bruger ingen reklame- eller statistikcookies. Når du er logget ind, gemmer browseren en login-nøgle, så du ikke skal logge ind hver gang.</p>
   <h2>Dine rettigheder</h2><p>Du kan til enhver tid slette din profil og al gemt fremgang: tryk på profilknappen øverst og vælg «Slet min profil». Spørgsmål kan sendes til Kim Bjerg, der står bag Origo.</p>
   <p class="mut">Plancher og 3D-modeller er under åbne licenser, se bunden af siden. Forelæsningsmaterialet er holdets og er låst med en holdkode.</p></article>`;
+}
+function vilkaar() {
+  app.innerHTML = `<article class="prose priv"><div class="kick">Vilkår</div><h1>Vilkår for brug af Origo</h1>
+  <p class="mut">Betaversion · sidst opdateret 9. december 2026</p>
+  <p class="lead">Origo er et øvebord til anatomi og fysiologi. Her er reglerne, kort og uden juridisk fyld.</p>
+  <h2>Hvem kan bruge Origo</h2><p>Du skal være fyldt 18 år for at oprette en profil. Du kan bruge appen uden profil, men Origo er skrevet til studerende på de sundhedsfaglige uddannelser.</p>
+  <h2>Dine egne filer og dit ansvar</h2><p>Du kan lægge dine egne slides, noter, Word-filer, PDF'er og billeder ind. Når du gør det, bekræfter du, at du har ret til at bruge materialet på den måde: det er dit eget, du har fået lov, eller det er til personlig brug på din uddannelse. Du er selv ansvarlig for, hvad du lægger ind. Læg ikke andres materiale ind, hvis du ikke har ret til det, og læg aldrig oplysninger om andre personer ind, for eksempel patienter.</p>
+  <p>Filerne bruges kun til dig. De deles ikke med andre, medmindre du selv deler dem i en studiegruppe. Deler du en fil i en gruppe, deler du kun teksten, og du bekræfter, at du må dele den.</p>
+  <h2>AI-kort kan tage fejl</h2><p>Kort, quizzer og forslag, der laves med AI, kan indeholde fejl, mangler eller forældede oplysninger. Tjek dem mod din pensumbog og dine undervisere, før du stoler på dem eller bruger dem til eksamen. Origo er et øvebord, ikke en erstatning for din undervisning, og indholdet er ikke rådgivning om behandling af rigtige patienter.</p>
+  <p>Når du laver AI-kort, sendes teksten fra den valgte fil til Claude fra Anthropic. Billederne sendes ikke. Teksten bruges ikke til at træne modeller. Der er en grænse for, hvor mange AI-kort du kan lave om måneden.</p>
+  <h2>Hvis noget skal fjernes</h2><p>Mener du, at noget i Origo eller i en brugers fil krænker dine rettigheder, så skriv til os via <a href="feedback.html">feedback-siden</a> og skriv «Fjern materiale» sammen med, hvad det drejer sig om og hvor du har set det. Vi fjerner materialet hurtigst muligt og vurderer sagen bagefter. Vi kan lukke en profil, der gentagne gange lægger materiale ind uden ret.</p>
+  <h2>Indhold og licenser</h2><p>Plancher og 3D-modeller er under åbne licenser, som står nederst på siden. Origos egne tekster, quizzer og tegninger tilhører Kim Bjerg. Du må bruge dem til din egen læring, men ikke videregive eller sælge dem.</p>
+  <h2>Betaen og ændringer</h2><p>Origo er under udvikling og stilles til rådighed, som det er. Vi kan ændre appen og disse vilkår. Gør vi det på en måde, der betyder noget for dig, siger vi det i appen.</p>
+  <h2>Din profil og dine data</h2><p>Du kan slette din profil og dine data, når du vil. Se <a href="#privatliv">privatlivssiden</a> for, hvordan dine data behandles.</p></article>`;
 }
 function touch(xp) {
   const t = dayStr(); if (!S.days.includes(t)) S.days.push(t);
@@ -1115,6 +1130,7 @@ function route() {
   else if (h === 'noter') notes();
   else if (h === 'filer' || h.startsWith('filer/')) { flushNote = null; filer({ app, S, save, route, dialog, noteBox, noteWire, swipe, touch, newId, toast, tabs: stofTabs, findBegreb, has3d, planteFor, src, sky: () => CLOUD.user ? CLOUD.sb : null, login: () => konto('ind') }, h.slice(6)); }
   else if (h === 'privatliv') privatliv();
+  else if (h === 'vilkaar') vilkaar();
   else if (h === 'synopsis') synopsis({ app, S, save, toast });
   else if (h === 'overblik') overblik();
   else if (h === 'grupper' || h.startsWith('grupper/')) grupper(GCTX(), h.slice(8));

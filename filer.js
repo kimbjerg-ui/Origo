@@ -2,7 +2,7 @@
 // Filerne læses i browseren og gemmes kun på denne enhed (IndexedDB). Intet sendes til en server.
 // PowerPoint (.pptx): tekst, billeder og underviserens noter pr. slide. PDF: hver side som billede plus teksten.
 const PDFJS = new URL('vendor/pdfjs/', document.baseURI).href; // pdf.js 6.5.438 (Apache 2.0), hostet her
-const JSZIP = 'vendor/jszip.min.js?v=34'; // JSZip 3.10.2 (MIT), samme fil som fra npm, nu hostet her
+const JSZIP = 'vendor/jszip.min.js?v=35'; // JSZip 3.10.2 (MIT), samme fil som fra npm, nu hostet her
 const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 const MAX_MB = 150, MAX_SIDER = 400, MAX_BILLEDER = 40;
 const BILL_EXT = ['png', 'jpg', 'jpeg', 'webp'];
@@ -303,6 +303,7 @@ async function liste() {
   <label class="drop" id="drop"><input type="file" id="fIn" accept=".pptx,.docx,.pdf,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" multiple>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
     <b>Vælg PowerPoint, Word, PDF eller billeder</b><span class="mut">eller træk filerne herind · .pptx, .docx, .pdf og fotos (teksten i billeder læses automatisk)</span></label>
+  <p class="mut small" style="margin:-10px 0 14px">Du bekræfter, at du har ret til at bruge det materiale, du lægger ind. <a href="#vilkaar">Vilkår</a></p>
   <p class="fstat" id="fSt" role="status"></p>
   ${META.length ? `<div class="mhead" style="margin-top:26px"><h2>Dine filer <span class="mut">${META.length}</span></h2></div>
   <div class="fgrid">${META.map(f => `<a class="etile efile" href="#filer/${f.id}"><span class="ftyp">${f.bil ? 'Billeder' : f.typ === 'pdf' ? 'PDF' : f.typ === 'docx' ? 'Word' : 'PowerPoint'}</span><span class="et">${esc(f.navn)}</span><span class="es">${f.antal} ${f.typ === 'pdf' ? 'sider' : f.typ === 'docx' ? 'afsnit' : 'slides'} · lagt ind ${naar(f.u)}</span><span class="fsted">${f.fra ? 'Fra studiegruppen · kun tekst' : f.kunTekst ? 'Fra din profil · kun tekst' : f.sky ? 'På denne enhed og din profil' : 'Kun på denne enhed'}</span><span class="em">${esc(f.fil)}</span></a>`).join('')}</div>`
@@ -440,6 +441,7 @@ function aiKort(f) {
   }
   const { d, close } = X.dialog(`<form class="aiform"><div class="eyebrow">Beta · ${esc(f.navn)}</div><h2>Lav kort med AI</h2>
     <p class="mut">Origo læser teksten i ${f.slides.length} ${f.typ === 'pdf' ? 'sider' : f.typ === 'docx' ? 'afsnit' : 'slides'} og foreslår kort. Du ser alle forslag, før noget bliver gemt.</p>
+    <p class="mut small"><b>AI kan tage fejl.</b> Tjek kortene mod din pensumbog og dine undervisere, før du stoler på dem.</p>
     <label class="chk"><input type="checkbox" name="kort" checked> Flashcards <span class="mut">(op til 12)</span></label>
     <label class="chk"><input type="checkbox" name="quiz" checked> Quiz med fire svarmuligheder <span class="mut">(op til 6)</span></label>
     <label class="chk"><input type="checkbox" name="d3" checked> Find i 3D, når en muskel findes i Origos 3D-modeller</label>
@@ -478,7 +480,7 @@ function gennemse(f, raa, d3, tilbage) {
   if (!forslag.length) { X.toast('AI fandt ikke noget at lave kort ud fra i filen.'); return; }
   const navn = { kort: 'Flashcard', quiz: 'Quiz', '3d': 'Find i 3D' };
   const { d, close } = X.dialog(`<div class="aigen"><div class="eyebrow">${esc(f.navn)}</div><h2>${forslag.length} kortforslag</h2>
-    <p class="mut small">Ret det, der skal rettes, og fjern fluebenet ved dem, du ikke vil have. ${tilbage != null ? `Du kan lave AI-kort ud fra ${tilbage} forelæsninger mere i denne måned.` : ''}</p>
+    <p class="mut small">AI kan tage fejl: tjek kortene mod din pensumbog og dine undervisere. Ret det, der skal rettes, og fjern fluebenet ved dem, du ikke vil have. ${tilbage != null ? `Du kan lave AI-kort ud fra ${tilbage} forelæsninger mere i denne måned.` : ''}</p>
     <ol class="ailist">${forslag.map((k, i) => `<li class="aik" data-i="${i}">
       <div class="aitop"><label class="chk"><input type="checkbox" checked data-keep> <span class="ktag">${navn[k.t]}</span>${k.s ? ` <span class="mut small">${f.typ === 'pdf' ? 'side' : f.typ === 'docx' ? 'afsnit' : 'slide'} ${k.s}</span>` : ''}</label></div>
       ${k.t === '3d' ? `<p style="margin:4px 0"><b>Hvor sidder <i>${esc(k.q)}</i>?</b></p>` : `<label class="aif">Spørgsmål<textarea rows="2" maxlength="500" data-f="q">${esc(k.q)}</textarea></label>`}
