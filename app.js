@@ -1,9 +1,9 @@
-import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=27';
+import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=28';
 import { mount } from './viewer3d.js';
-import { eksamen } from './eksamen.js';
-import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=27';
-import { synopsis } from './synopsis.js?v=27';
-import { tutor } from './tutor.js?v=27';
+import { eksamen, eksForLekt } from './eksamen.js';
+import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=28';
+import { synopsis } from './synopsis.js?v=28';
+import { tutor } from './tutor.js?v=28';
 startSprog();
 {
 const OB = window.OB;
@@ -178,7 +178,7 @@ function privatliv() {
   <p class="lead">Kort sagt: du kan bruge alt uden profil. Opretter du en profil, gemmer vi kun det, der skal til for at din fremgang følger dig.</p>
   <h2>Uden profil</h2><p>Din fremgang (færdige lektioner, quizsvar, repetitionskort, dine egne kort, XP, eksamensdato og en evt. holdkode) gemmes kun i din egen browser. Intet sendes til os.</p>
   <h2>Med profil</h2><p>Vi gemmer din e-mail, en krypteret version af din adgangskode og din fremgang. Data ligger hos Supabase på servere i EU. Vi bruger dem kun til at vise dig din egen fremgang: de sælges ikke, deles ikke og bruges ikke til reklame. Andre brugere kan ikke se dine data.</p>
-  <h2>Dine egne filer</h2><p>PowerPoints og PDF'er, du lægger ind under Mit stof, læses i din browser og gemmes på den enhed, du bruger. Er du logget ind, gemmes teksten fra filerne (ikke billederne) også på din profil hos Supabase i EU, så du har den på alle dine enheder. Kun du kan se dine filer, de deles aldrig med andre, og du kan slette dem når som helst. Bruger du «Lav kort med AI», sendes teksten fra den valgte fil (aldrig billederne) til Claude fra Anthropic, som laver kortforslagene. Teksten bruges kun til det. Læg kun materiale ind, du selv har adgang til gennem din uddannelse, og del det ikke videre.</p><h2>Cookies og sporing</h2><p>Origo bruger ingen reklame- eller statistikcookies. Når du er logget ind, gemmer browseren en login-nøgle, så du ikke skal logge ind hver gang.</p>
+  <h2>Dine egne filer</h2><p>PowerPoints, Word-filer og PDF'er, du lægger ind under Mit stof, læses i din browser og gemmes på den enhed, du bruger. Er du logget ind, gemmes teksten fra filerne (ikke billederne) også på din profil hos Supabase i EU, så du har den på alle dine enheder. Kun du kan se dine filer, de deles aldrig med andre, og du kan slette dem når som helst. Bruger du «Lav kort med AI», sendes teksten fra den valgte fil (aldrig billederne) til Claude fra Anthropic, som laver kortforslagene. Teksten bruges kun til det. Læg kun materiale ind, du selv har adgang til gennem din uddannelse, og del det ikke videre.</p><h2>Cookies og sporing</h2><p>Origo bruger ingen reklame- eller statistikcookies. Når du er logget ind, gemmer browseren en login-nøgle, så du ikke skal logge ind hver gang.</p>
   <h2>Dine rettigheder</h2><p>Du kan til enhver tid slette din profil og al gemt fremgang: tryk på profilknappen øverst og vælg «Slet min profil». Spørgsmål kan sendes til Kim Bjerg, der står bag Origo.</p>
   <p class="mut">Plancher og 3D-modeller er under åbne licenser, se bunden af siden. Forelæsningsmaterialet er holdets og er låst med en holdkode.</p></article>`;
 }
@@ -493,9 +493,11 @@ function lesson(kap, i) {
     ${l.nerver ? `<section><h2 style="margin-bottom:14px">Nerverne</h2><div class="mgrid">${l.nerver.map(ncard).join('')}</div></section>` : ''}
     <section class="klin"><h2>I klinikken</h2>${l.klinik}</section>
     ${noteBox(id)}
+    <section class="card brug" id="brug"></section>
     <section class="card quiz" id="quiz" aria-live="polite"></section>
     <nav style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">${i > 0 ? `<a class="btn ghost" href="#${kap}-${i}">← ${esc(L[i - 1].titel)}</a>` : '<span></span>'}${i < L.length - 1 ? `<a class="btn ghost" href="#${kap}-${i + 2}">${esc(L[i + 1].titel)} →</a>` : ''}</nav>
   </article></div>`;
+  eksLoad().then(() => { const el = $('#brug'); if (!el) return; const E = eksForLekt(kap, i + 1); el.innerHTML = `<h2>Brug det her</h2><div class="echips"><a class="chip" href="#tutor/${kap}/${encodeURIComponent(l.titel)}">Spørg tutoren om lektionen</a><a class="chip" href="#oev">Øv kortene</a>${E.map(e => `<a class="chip" href="#eks/${esc(e.id)}">Eksamen: ${esc(e.titel)}</a>`).join('')}<a class="chip" href="#overblik">Se din fremgang</a></div>`; });
   const fig = { tab: l.anim ? 'an' : 'pl', p: 0, v: null };
   const body = $('#fBody');
   function plates() {
@@ -1015,8 +1017,8 @@ function eksIdx() {
 function egneIdx() {
   return [
     ...S.noter.map(n => ({ g: 'Dine noter', t: noteTitel(n), sub: [n.g, n.k && lesTitel(n.k)].filter(Boolean).join(' · ') || 'Note', b: n.x, note: n.id })),
-    ...filMeta().flatMap(f => [{ g: 'Dine filer', t: f.navn, sub: `${f.typ === 'pdf' ? 'PDF' : 'PowerPoint'} · ${f.antal} ${f.typ === 'pdf' ? 'sider' : 'slides'}`, b: f.fil, go: '#filer/' + f.id },
-      ...f.s.map(s => ({ g: 'Dine filer', t: s.t || `Slide ${s.nr}`, sub: `${f.navn} · ${f.typ === 'pdf' ? 'side' : 'slide'} ${s.nr}`, b: s.x, go: `#filer/${f.id}/${s.nr}` }))]),
+    ...filMeta().flatMap(f => [{ g: 'Dine filer', t: f.navn, sub: `${f.typ === 'pdf' ? 'PDF' : f.typ === 'docx' ? 'Word' : 'PowerPoint'} · ${f.antal} ${f.typ === 'pdf' ? 'sider' : f.typ === 'docx' ? 'afsnit' : 'slides'}`, b: f.fil, go: '#filer/' + f.id },
+      ...f.s.map(s => ({ g: 'Dine filer', t: s.t || `Slide ${s.nr}`, sub: `${f.navn} · ${f.typ === 'pdf' ? 'side' : f.typ === 'docx' ? 'afsnit' : 'slide'} ${s.nr}`, b: s.x, go: `#filer/${f.id}/${s.nr}` }))]),
     ...S.mine.map(m => ({ g: 'Dine kort', t: m.q, sub: m.e || 'Eget kort', b: `${m.a} ${m.x || ''}`, card: m.id }))
   ];
 }
@@ -1086,11 +1088,12 @@ function sog() {
 }
 
 // ---------- router ----------
+const eksLoad = () => OB.EKS ? Promise.resolve() : (eksLoad.p ||= new Promise(r => { const sc = document.createElement('script'); sc.src = 'data/eksamen.js'; sc.onload = sc.onerror = r; document.head.appendChild(sc); }));
 function route() {
   flushNote?.(); lb.hidden = true; $('#acc')?.remove();
   const h = location.hash.slice(1) || 'hjem';
   const les = parseLesson(h), kap = KAP[h];
-  const sec = les || kap ? 'laer' : h.startsWith('eks') || h === 'synopsis' ? 'eksamen' : h.startsWith('filer') ? 'noter' : h === 'tutor' ? 'oev' : h === 'overblik' ? 'hjem' : h;
+  const sec = les || kap ? 'laer' : h.startsWith('eks') || h === 'synopsis' ? 'eksamen' : h.startsWith('filer') ? 'noter' : h.startsWith('tutor') ? 'oev' : h === 'overblik' ? 'hjem' : h;
   $$('nav.main a').forEach(a => { if (a.dataset.r === sec) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (les) lesson(les[0], les[1]);
   else if (kap) chapter(h);
@@ -1102,7 +1105,7 @@ function route() {
   else if (h === 'privatliv') privatliv();
   else if (h === 'synopsis') synopsis({ app, S, save, toast });
   else if (h === 'overblik') overblik();
-  else if (h === 'tutor') tutor({ app, S, OB, save, $, visKap: kapSyn, noteHref: k => k ? kHref(k) : '#noter', fejl: (kap, o) => noteFejl('t:' + o.q.slice(0, 80), { k: kap, q: o.q, a: o.valg.find(v => v.ok).t, d: o.valg.filter(v => !v.ok).map(v => v.t), x: o.x }) });
+  else if (h === 'tutor' || h.startsWith('tutor/')) eksLoad().then(() => location.hash.slice(1) === h && tutor({ start: (p => ({ kap: p[1] || '', q: decodeURIComponent(p[2] || '') }))(h.split('/')), filer: filMeta, eksFor: eksForLekt, app, S, OB, save, $, visKap: kapSyn, noteHref: k => k ? kHref(k) : '#noter', fejl: (kap, o) => noteFejl('t:' + o.q.slice(0, 80), { k: kap, q: o.q, a: o.valg.find(v => v.ok).t, d: o.valg.filter(v => !v.ok).map(v => v.t), x: o.x }) }));
   else if (h === 'eksamen' || h.startsWith('eks/')) { eksamen({ app, S, save, src, openPlate, route, noteBox, noteWire }, h.slice(4)); }
   else home();
   window.scrollTo(0, 0);

@@ -2,7 +2,7 @@
 // Filerne læses i browseren og gemmes kun på denne enhed (IndexedDB). Intet sendes til en server.
 // PowerPoint (.pptx): tekst, billeder og underviserens noter pr. slide. PDF: hver side som billede plus teksten.
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/';
-const JSZIP = 'vendor/jszip.min.js?v=27'; // JSZip 3.10.2 (MIT), samme fil som fra npm, nu hostet her
+const JSZIP = 'vendor/jszip.min.js?v=28'; // JSZip 3.10.2 (MIT), samme fil som fra npm, nu hostet her
 const MAX_MB = 150, MAX_SIDER = 400;
 let X; // kontekst fra app.js
 const $ = (s, r = document) => r.querySelector(s);
@@ -159,6 +159,32 @@ async function laesPptx(buf, vis) {
   return { slides, media };
 }
 
+// Word (.docx): teksten deles i afsnit ved overskrifter (eller ca. hvert 1200. tegn), hvert afsnit er en 'slide' uden billede.
+async function laesDocx(buf, vis) {
+  if (!window.JSZip) await script(JSZIP);
+  const zip = await window.JSZip.loadAsync(buf), f = zip.file('word/document.xml');
+  if (!f) throw new Error('format');
+  vis('Læser dokumentet …');
+  const d = new DOMParser().parseFromString(await f.async('string'), 'application/xml');
+  const linjer = [];
+  for (const p of d.getElementsByTagNameNS('*', 'p')) {
+    const t = [...p.getElementsByTagNameNS('*', 't')].map(x => x.textContent).join('').replace(/\s+/g, ' ').trim();
+    if (!t) continue;
+    const st = p.getElementsByTagNameNS('*', 'pStyle')[0]?.getAttribute('w:val') || '';
+    linjer.push({ t, h: /^(Heading|Overskrift|Titel|Title)/i.test(st) });
+  }
+  const slides = []; let cur = null, len = 0;
+  const luk = () => { if (cur && (cur.l.length || cur.t)) { cur.nr = slides.length + 1; slides.push(cur); } cur = null; len = 0; };
+  for (const x of linjer) {
+    if (x.h || (cur && len > 1200)) { luk(); }
+    if (!cur) cur = { nr: 0, t: '', l: [], n: '', b: [] };
+    if (x.h && !cur.t) { cur.t = x.t.slice(0, 200); continue; }
+    if (!cur.t && !cur.l.length) cur.t = x.t.slice(0, 120); else { cur.l.push(x.t); len += x.t.length; }
+  }
+  luk();
+  return { slides: slides.slice(0, 300), media: {} };
+}
+
 async function laesPdf(buf, vis) {
   const pdfjs = await import(PDFJS + 'pdf.min.mjs');
   pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
@@ -186,20 +212,22 @@ async function indlaes(fil, vis) {
   const navn = fil.name, ext = navn.split('.').pop().toLowerCase();
   if (ext === 'ppt') throw new Error('ppt');
   if (ext === 'key' || ext === 'odp') throw new Error('andet');
-  if (ext !== 'pptx' && ext !== 'pdf') throw new Error('andet');
+  if (ext === 'doc') throw new Error('doc');
+  if (ext !== 'pptx' && ext !== 'pdf' && ext !== 'docx') throw new Error('andet');
   if (fil.size > MAX_MB * 1e6) throw new Error('stor');
   const buf = await fil.arrayBuffer();
-  const r = ext === 'pdf' ? await laesPdf(buf, vis) : await laesPptx(buf, vis);
+  const r = ext === 'pdf' ? await laesPdf(buf, vis) : ext === 'docx' ? await laesDocx(buf, vis) : await laesPptx(buf, vis);
   if (!r.slides.length) throw new Error('tom');
-  const f = { id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), navn: navn.replace(/\.(pptx|pdf)$/i, '').replace(/[_]+/g, ' ').trim(), fil: navn, typ: ext, u: Date.now(), ...r };
+  const f = { id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), navn: navn.replace(/\.(pptx|pdf|docx)$/i, '').replace(/[_]+/g, ' ').trim(), fil: navn, typ: ext, u: Date.now(), ...r };
   vis('Gemmer …');
   await gem(f);
   try { navigator.storage?.persist?.(); } catch (e) { }
   return f;
 }
 const FEJL = {
+  doc: 'Det gamle Word-format (.doc) kan ikke læses. Åbn filen i Word, vælg Gem som og gem som .docx eller PDF.',
   ppt: 'Det gamle PowerPoint-format (.ppt) kan ikke læses. Åbn filen i PowerPoint, vælg Gem som og gem som .pptx eller PDF.',
-  andet: 'Origo kan læse PowerPoint (.pptx) og PDF. Fra Keynote og Google Slides: vælg Eksportér eller Download som PDF eller PowerPoint.',
+  andet: 'Origo kan læse PowerPoint (.pptx), Word (.docx) og PDF. Fra Keynote og Google Slides: vælg Eksportér eller Download som PDF eller PowerPoint.',
   stor: `Filen er over ${MAX_MB} MB. Gem den som PDF i mindre kvalitet, eller del den op.`,
   tom: 'Der var ingen slides i filen.',
   format: 'Filen kunne ikke læses som PowerPoint. Prøv at gemme den som PDF.',
@@ -230,12 +258,12 @@ async function liste() {
     : '<p class="fkvote mut">Log ind, så kommer teksten fra dine filer med på alle dine enheder.</p>';
   X.app.innerHTML = `${X.tabs('filer')}
   <p class="lead" style="margin-bottom:22px">Læg underviserens PowerPoint eller PDF ind, så kan du bladre i den, søge i den, skrive noter og lave kort ud fra den. Filerne deles aldrig med andre.</p>${prof}
-  <label class="drop" id="drop"><input type="file" id="fIn" accept=".pptx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" multiple>
+  <label class="drop" id="drop"><input type="file" id="fIn" accept=".pptx,.docx,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" multiple>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-    <b>Vælg PowerPoint eller PDF</b><span class="mut">eller træk filerne herind · .pptx og .pdf</span></label>
+    <b>Vælg PowerPoint, Word eller PDF</b><span class="mut">eller træk filerne herind · .pptx, .docx og .pdf</span></label>
   <p class="fstat" id="fSt" role="status"></p>
   ${META.length ? `<div class="mhead" style="margin-top:26px"><h2>Dine filer <span class="mut">${META.length}</span></h2></div>
-  <div class="fgrid">${META.map(f => `<a class="etile efile" href="#filer/${f.id}"><span class="ftyp">${f.typ === 'pdf' ? 'PDF' : 'PowerPoint'}</span><span class="et">${esc(f.navn)}</span><span class="es">${f.antal} ${f.typ === 'pdf' ? 'sider' : 'slides'} · lagt ind ${naar(f.u)}</span><span class="fsted">${f.kunTekst ? 'Fra din profil · kun tekst' : f.sky ? 'På denne enhed og din profil' : 'Kun på denne enhed'}</span><span class="em">${esc(f.fil)}</span></a>`).join('')}</div>`
+  <div class="fgrid">${META.map(f => `<a class="etile efile" href="#filer/${f.id}"><span class="ftyp">${f.typ === 'pdf' ? 'PDF' : f.typ === 'docx' ? 'Word' : 'PowerPoint'}</span><span class="et">${esc(f.navn)}</span><span class="es">${f.antal} ${f.typ === 'pdf' ? 'sider' : f.typ === 'docx' ? 'afsnit' : 'slides'} · lagt ind ${naar(f.u)}</span><span class="fsted">${f.kunTekst ? 'Fra din profil · kun tekst' : f.sky ? 'På denne enhed og din profil' : 'Kun på denne enhed'}</span><span class="em">${esc(f.fil)}</span></a>`).join('')}</div>`
     : '<p class="mut" style="margin-top:22px">Du har ikke lagt nogen filer ind endnu.</p>'}
   <p class="mut small" style="margin-top:22px">${plads ? plads + ' ' : ''}På profilen gemmes kun teksten. Billederne bliver på den enhed, hvor du lagde filen ind. Tip: på iPhone bliver filerne bedst gemt, når Origo er installeret på hjemmeskærmen.</p>`;
   const inp = $('#fIn'), drop = $('#drop'), st = $('#fSt');
@@ -261,10 +289,10 @@ async function liste() {
 async function viser(id, nr) {
   const f = await hent(id);
   if (!f) { X.app.innerHTML = `${X.tabs('filer')}<p>Filen findes ikke på denne enhed. <a href="#filer">Se dine filer</a>.</p>`; return; }
-  const S = f.slides, n = S.length, pdf = f.typ === 'pdf', side = pdf && !f.kunTekst, ord = pdf ? 'Side' : 'Slide';
+  const S = f.slides, n = S.length, pdf = f.typ === 'pdf', side = pdf && !f.kunTekst, ord = pdf ? 'Side' : f.typ === 'docx' ? 'Afsnit' : 'Slide';
   let i = Math.min(Math.max(nr, 1), n) - 1;
   const bil = {}; for (const [k, b] of Object.entries(f.media)) bil[k] = url(b);
-  X.app.innerHTML = `<div class="ehead"><a class="eback" href="#filer">← Dine filer</a><div class="kick">${pdf ? 'PDF' : 'PowerPoint'} · ${n} ${pdf ? 'sider' : 'slides'}</div>
+  X.app.innerHTML = `<div class="ehead"><a class="eback" href="#filer">← Dine filer</a><div class="kick">${pdf ? 'PDF' : f.typ === 'docx' ? 'Word' : 'PowerPoint'} · ${n} ${pdf ? 'sider' : f.typ === 'docx' ? 'afsnit' : 'slides'}</div>
     <h1>${esc(f.navn)}</h1><div class="frename"><button class="btn acc sm" id="uAI"><span aria-hidden="true">✦</span> Lav kort med AI</button><button class="pill" id="uRen">Omdøb</button><button class="pill" id="uDel">Slet</button><span class="mut small">${esc(f.fil)}</span></div>${f.kunTekst ? '<p class="mut small" style="margin:6px 0 0">Hentet fra din profil. Billederne ligger kun på den enhed, hvor filen blev lagt ind.</p>' : ''}</div>
     <div class="esearch"><input type="search" id="uQ" placeholder="Søg i filen" aria-label="Søg i filen"><span class="note" id="uQn"></span></div>
     <div class="uhits" id="uHits" hidden></div>
@@ -345,7 +373,7 @@ function kort(f, s) {
   F.onsubmit = e => {
     e.preventDefault(); const D = new FormData(F), q = String(D.get('q')).trim(), a = String(D.get('a')).trim();
     if (!q || !a) { d.querySelector('.accm').textContent = 'Skriv både et spørgsmål og et svar.'; return; }
-    X.S.mine.push({ id: X.newId(), q, a, x: `${f.navn}, ${f.typ === 'pdf' ? 'side' : 'slide'} ${s.nr}`, e: f.navn.slice(0, 60) }); X.save(); close();
+    X.S.mine.push({ id: X.newId(), q, a, x: `${f.navn}, ${f.typ === 'pdf' ? 'side' : f.typ === 'docx' ? 'afsnit' : 'slide'} ${s.nr}`, e: f.navn.slice(0, 60) }); X.save(); close();
     X.toast?.('Kortet er gemt under Egne kort.');
   };
 }
@@ -362,7 +390,7 @@ function aiKort(f) {
     return;
   }
   const { d, close } = X.dialog(`<form class="aiform"><div class="eyebrow">Beta · ${esc(f.navn)}</div><h2>Lav kort med AI</h2>
-    <p class="mut">Origo læser teksten i ${f.slides.length} ${f.typ === 'pdf' ? 'sider' : 'slides'} og foreslår kort. Du ser alle forslag, før noget bliver gemt.</p>
+    <p class="mut">Origo læser teksten i ${f.slides.length} ${f.typ === 'pdf' ? 'sider' : f.typ === 'docx' ? 'afsnit' : 'slides'} og foreslår kort. Du ser alle forslag, før noget bliver gemt.</p>
     <label class="chk"><input type="checkbox" name="kort" checked> Flashcards <span class="mut">(op til 12)</span></label>
     <label class="chk"><input type="checkbox" name="quiz" checked> Quiz med fire svarmuligheder <span class="mut">(op til 6)</span></label>
     <label class="chk"><input type="checkbox" name="d3" checked> Find i 3D, når en muskel findes i Origos 3D-modeller</label>
@@ -403,7 +431,7 @@ function gennemse(f, raa, d3, tilbage) {
   const { d, close } = X.dialog(`<div class="aigen"><div class="eyebrow">${esc(f.navn)}</div><h2>${forslag.length} kortforslag</h2>
     <p class="mut small">Ret det, der skal rettes, og fjern fluebenet ved dem, du ikke vil have. ${tilbage != null ? `Du kan lave AI-kort ud fra ${tilbage} forelæsninger mere i denne måned.` : ''}</p>
     <ol class="ailist">${forslag.map((k, i) => `<li class="aik" data-i="${i}">
-      <div class="aitop"><label class="chk"><input type="checkbox" checked data-keep> <span class="ktag">${navn[k.t]}</span>${k.s ? ` <span class="mut small">${f.typ === 'pdf' ? 'side' : 'slide'} ${k.s}</span>` : ''}</label></div>
+      <div class="aitop"><label class="chk"><input type="checkbox" checked data-keep> <span class="ktag">${navn[k.t]}</span>${k.s ? ` <span class="mut small">${f.typ === 'pdf' ? 'side' : f.typ === 'docx' ? 'afsnit' : 'slide'} ${k.s}</span>` : ''}</label></div>
       ${k.t === '3d' ? `<p style="margin:4px 0"><b>Hvor sidder <i>${esc(k.q)}</i>?</b></p>` : `<label class="aif">Spørgsmål<textarea rows="2" maxlength="500" data-f="q">${esc(k.q)}</textarea></label>`}
       <label class="aif">${k.t === 'quiz' ? 'Rigtigt svar' : 'Svar'}<textarea rows="2" maxlength="500" data-f="a">${esc(k.a)}</textarea></label>
       ${k.t === 'quiz' ? `<div class="aid">Forkerte svar: ${k.d.map(esc).join(' · ')}</div>` : ''}
