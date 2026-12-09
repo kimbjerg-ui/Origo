@@ -17,7 +17,7 @@ const dayStr = (d = new Date()) => d.toISOString().slice(0, 10);
 const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return dayStr(d); };
 const app = $('#app');
 const src = id => OB.PLANCHER[id]?.src || `img/${id}.webp`;
-const kilde = id => OB.PLANCHER[id]?.os ? 'Figur: OpenStax, Anatomy and Physiology 2e, CC BY 4.0.' : OB.PLANCHER[id]?.src ? 'Diagram: Origo.' : `Gray's Anatomy, fig. ${id.slice(1).replace(/[a-z]+$/, '')}.`;
+const kilde = id => OB.PLANCHER[id]?.sv ? 'Illustration: Servier Medical Art, CC BY 4.0.' : OB.PLANCHER[id]?.os ? 'Figur: OpenStax, Anatomy and Physiology 2e, CC BY 4.0.' : OB.PLANCHER[id]?.src ? 'Diagram: Origo.' : `Gray's Anatomy, fig. ${id.slice(1).replace(/[a-z]+$/, '')}.`;
 
 // ---------- kapitler ----------
 const KAPS = OB.KAPITLER.filter(k => k.klar && OB.LEKTIONER[k.id] && !k.skjult);
@@ -292,10 +292,25 @@ function openPlate(id, list) {
   list = list.filter(x => OB.PLANCHER[x]); if (!list.includes(id)) list = [id];
   LB.list = list; LB.i = list.indexOf(id); const was = lb.hidden; showPlate(); lb.hidden = false; if (was) $('#lbX').focus();
 }
+// Mærkede illustrationer: prikker med navne oven på billedet. 'Skjul navne' = test dig selv (tryk på en prik for at se svaret).
+let lbHide = false;
+function lbPins(p) {
+  const s = $('#lbS'); s.querySelectorAll('.pins').forEach(e => e.remove());
+  const bar = $('#lbL'); bar.hidden = !p.lab; if (!p.lab) return;
+  bar.textContent = lbHide ? 'Vis navne' : 'Skjul navne';
+  const img = $('#lbI'), ov = document.createElement('div'); ov.className = 'pins'; if (lbHide) ov.classList.add('hide');
+  ov.innerHTML = p.lab.map((l, i) => `<button type="button" class="pin${l[0] > 55 ? ' fl' : ''}" data-i="${i}" style="left:${l[0]}%;top:${l[1]}%" aria-label="${esc(l[2])}"><b>${i + 1}</b><span>${esc(l[2])}<em>${esc(l[3])}</em></span></button>`).join('');
+  ov.onclick = e => { const b = e.target.closest('.pin'); if (b) b.classList.toggle('open'); };
+  s.appendChild(ov);
+  $('#lbC').insertAdjacentHTML('beforeend', lbHide ? `<div class="lbleg">Tryk på en prik for at se navnet. Tryk på Vis navne for at få dem alle frem igen.</div>` : `<ol class="lbleg">${p.lab.map(l => `<li>${esc(l[2])} <em>${esc(l[3])}</em></li>`).join('')}</ol>`);
+  const fit = () => { const r = img.getBoundingClientRect(), q = s.getBoundingClientRect(), nw = img.naturalWidth || 1, nh = img.naturalHeight || 1, k = Math.min(r.width / nw, r.height / nh), w = nw * k, h = nh * k; ov.style.cssText = `left:${r.left - q.left + s.scrollLeft + (r.width - w) / 2}px;top:${r.top - q.top + s.scrollTop + (r.height - h) / 2}px;width:${w}px;height:${h}px`; };
+  if (img.complete) fit(); img.addEventListener('load', fit, { once: true }); addEventListener('resize', fit, { once: true }); requestAnimationFrame(fit);
+}
 function showPlate() {
   const id = LB.list[LB.i], p = OB.PLANCHER[id], n = LB.list.length;
   $('#lbT').textContent = p.t; $('#lbC').textContent = p.d + ' ' + kilde(id);
-  $('#lbI').src = src(id); $('#lbI').alt = p.t; lb.classList.remove('z'); $('#lbS').scrollTo(0, 0);
+  $('#lbI').src = src(id); $('#lbI').alt = p.t; $('#lbI').classList.toggle('sv', !!p.sv); lb.classList.remove('z'); $('#lbS').scrollTo(0, 0);
+  lbPins(p);
   $('#lbN').textContent = n > 1 ? `${LB.i + 1} af ${n}` : '';
   $('#lbP').hidden = $('#lbF').hidden = n < 2; $('#lbP').disabled = LB.i === 0; $('#lbF').disabled = LB.i === n - 1;
 }
@@ -312,6 +327,7 @@ function swipe(el, fn) {
 }
 swipe($('#lbS'), d => { if (!lb.classList.contains('z')) bladr(d); });
 $('#lbX').onclick = () => { lb.hidden = true; };
+$('#lbL').onclick = () => { lbHide = !lbHide; showPlate(); };
 $('#lbI').onclick = () => lb.classList.toggle('z');
 lb.addEventListener('click', e => { if (e.target === lb) lb.hidden = true; });
 document.addEventListener('keydown', e => {
@@ -361,6 +377,18 @@ function overblik() {
     <h2>Kapitler</h2><div class="ovtab">${rows.map(x => `<a class="ovrow card" href="#${x.k.id}"><b>${esc(x.k.titel)}</b>${bar(x.n / x.L.length)}<span class="mut small">${x.n} af ${x.L.length} lektioner · ${x.sat} af ${x.tot} kort sidder${x.due ? ` · ${x.due} til repetition` : ''}${x.rigtig !== null ? ` · ${Math.round(x.rigtig * 100)} % rigtige` : ''}</span></a>`).join('')}</div></div>`;
 }
 
+// Rundtur ved første besøg: tre korte trin.
+function tur(i = 0) {
+  const T = [
+    ['Velkommen til Origo', 'Lær anatomi og fysiologi med korte lektioner, huskekort og quizzer. Appen husker, hvad du kan, og minder dig om det, du er ved at glemme.'],
+    ['Se kroppen', 'Tryk på et af ikonerne på forsiden, fx hjertet. Tryk så på de grønne prikker for at se, hvad delene hedder. Med Skjul navne kan du teste dig selv.'],
+    ['Slå op og se i 3D', 'Under Opslag finder du muskler, nerver og knogler. Mange kan drejes og zoomes i 3D, og alle billeder har kreditering.']
+  ];
+  const [t, d] = T[i], sidste = i === T.length - 1;
+  dialog(`<h2>${t}</h2><p>${d}</p><p class="mut">${i + 1} af ${T.length}</p><div class="row"><button class="btn" data-x id="turX">${sidste ? 'Luk' : 'Spring over'}</button>${sidste ? '' : '<button class="btn acc" id="turN">Næste</button>'}</div>`);
+  S.tur = 1; save();
+  const n = $('#turN'); if (n) n.onclick = () => tur(i + 1);
+}
 function home() {
   const TOM = !KAPS.length;
   let [kap, li] = TOM ? ['', 0] : parseLesson(S.sidst) || [KAPS[0].id, 0];
@@ -380,6 +408,9 @@ function home() {
       <div class="stat"><b class="acc">${known}</b><span>af ${CARDS.length} kort sidder</span></div>
     </div>
   </div>
+  ${S.tur ? '' : '<button type="button" class="turk" id="turStart"><b>Ny her?</b><span>Tag en rundtur på 30 sekunder</span></button>'}
+  ${(() => { const S8 = [['skeleton', 'Skelet', 'sv-skelet'], ['heart-organ', 'Hjerte', 'sv-hjerte-snit'], ['lungs', 'Lunger', 'sv-lunger'], ['neurology', 'Hjerne', 'sv-hjerne'], ['nerve', 'Nerver', 'sv-nerve'], ['stomach', 'Fordøjelse', 'sv-fordojelse'], ['kidneys', 'Nyrer', 'sv-nyre'], ['ear', 'Øre', 'sv-oere']].filter(x => OB.PLANCHER[x[2]]); return S8.length ? `<div class="osys" role="group" aria-label="Organsystemer">${S8.map(x => `<button type="button" class="os" data-pl="${x[2]}"><i style="--ic:url(ikoner/hi/${x[0]}.svg)"></i><span>${x[1]}</span></button>`).join('')}</div>` : ''; })()}
+  ${(() => { const v = Object.keys(OB.PLANCHER).filter(i => OB.PLANCHER[i].sv); return v.length ? `<a class="bilstrip" href="#opslag"><div class="bsh"><span class="eyebrow">Anatomiske billeder</span><span class="t">${v.length} illustrationer til skelet, hjerte, nerver og organer</span></div><div class="bsg">${['sv-skelet', 'sv-hjerte-snit', 'sv-hjerne', 'sv-lunger'].filter(i => OB.PLANCHER[i]).map(i => `<img src="${src(i)}" alt="" loading="lazy">`).join('')}</div></a>` : ''; })()}
   <div id="exBox" hidden class="card" style="margin:-10px 0 24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center"><label for="exD">Eksamensdato</label><input id="exD" type="date" value="${esc(S.eksamen)}" style="font:16px var(--sans);min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--s2);color:var(--ink)"><button class="btn acc" id="exOk">Gem</button></div>
   <div class="duo">
     ${TOM ? `<a class="cont" href="#noter"><span class="eyebrow">Kom i gang</span><span class="t">Læg dit eget stof ind</span><p>Upload dine noter, slides og PDF'er under Mit stof, og få kort og spørgsmål ud fra dem.</p><span style="display:flex;align-items:center;gap:14px;margin-top:8px;flex-wrap:wrap;position:relative"><span class="btn acc">Åbn Mit stof</span></span></a>` : `<a class="cont" href="#${last}">
@@ -408,6 +439,8 @@ function home() {
     : `<p class="mut" style="margin:0">Her samler Origo det, du svarer forkert på, så du ved, hvad du skal øve. Tag en lektion eller en repetitionsrunde for at komme i gang.</p>`}</section>`;
   semWire(); profilWire();
   $('#setEx').onclick = () => { const b = $('#exBox'); b.hidden = !b.hidden; if (!b.hidden) $('#exD').focus(); };
+  $('#turStart') && ($('#turStart').onclick = () => tur(0));
+  app.querySelectorAll('.osys .os').forEach(b => b.onclick = () => openPlate(b.dataset.pl, [b.dataset.pl]));
   $('#exOk').onclick = () => { S.eksamen = $('#exD').value; save(); home(); };
   $('#goRep').onclick = () => { S.scope = 'alt'; pmode = 'kort'; save(); };
 }
@@ -538,7 +571,7 @@ function lesson(kap, i) {
   function plates() {
     const pid = l.plancher[fig.p], p = OB.PLANCHER[pid]; if (!p) { body.innerHTML = '<p class="mut">Der er ingen figurer til denne lektion endnu.</p>'; return; }
     body.innerHTML = `<div class="plate"><button class="pimg" id="pBig" aria-label="Åbn ${esc(p.t)} i fuld størrelse"><img src="${src(pid)}" alt="${esc(p.t)}"></button>
-      <div class="pcap"><b>${p.os ? 'OpenStax' : p.src ? 'Diagram' : 'Fig. ' + esc(pid.slice(1).replace(/[a-z]+$/, ''))}</b> · ${esc(p.t)}. ${esc(p.d)}${p.os ? ' <span class="mut">CC BY 4.0</span>' : ''}</div>
+      <div class="pcap"><b>${p.sv ? 'Illustration' : p.os ? 'OpenStax' : p.src ? 'Diagram' : 'Fig. ' + esc(pid.slice(1).replace(/[a-z]+$/, ''))}</b> · ${esc(p.t)}. ${esc(p.d)}${p.os ? ' <span class="mut">CC BY 4.0</span>' : ''}</div>
       <div class="thumbs">${l.plancher.map((x, j) => `<button aria-pressed="${j === fig.p}" data-p="${j}" aria-label="${esc(OB.PLANCHER[x].t)}"><img src="${src(x)}" alt=""></button>`).join('')}</div></div>`;
     $('#pBig').onclick = () => openPlate(pid, l.plancher);
     if (l.plancher.length > 1) { $('#pBig').insertAdjacentHTML('afterend', `<button class="pnav pv" aria-label="Forrige planche"${fig.p ? '' : ' disabled'}>‹</button><button class="pnav nx" aria-label="Næste planche"${fig.p < l.plancher.length - 1 ? '' : ' disabled'}>›</button>`); body.querySelector('.pv').onclick = () => step(-1); body.querySelector('.nx').onclick = () => step(1); swipe($('#pBig'), step); }
@@ -919,12 +952,13 @@ function lookup() {
     const hit = items.filter(x => !f || x.s.toLowerCase().includes(f));
     $('#lres').innerHTML = hit.length ? ['Muskler', 'Nerver', 'Knogler', 'Plancher'].map(g => { const h = hit.filter(x => x.g === g); return h.length ? `<div class="grp">${g}</div>` + h.map(x => `<button data-k="${x.k}" aria-pressed="${x.k === lsel}">${esc(x.t)}</button>`).join('') : ''; }).join('') : '<p class="mut" style="padding:14px;margin:0">Ingen træf.</p>';
   }
-  const gal = ids => `<div class="gal">${ids.map(id => `<button data-pl="${id}"><img src="${src(id)}" alt=""><span>${esc(OB.PLANCHER[id].t)}</span></button>`).join('')}</div>`;
+  const gal = ids => `<div class="gal">${ids.map(id => `<button data-pl="${id}"${OB.PLANCHER[id].sv ? ' class="sv"' : ''}><img src="${src(id)}" alt="" loading="lazy"><span>${esc(OB.PLANCHER[id].t)}</span></button>`).join('')}</div>`;
+  const galG = () => { const ids = Object.keys(OB.PLANCHER), gr = [...new Set(ids.map(i => OB.PLANCHER[i].sv ? OB.PLANCHER[i].g : 'Plancher'))]; return gr.map(g => { const l = ids.filter(i => (OB.PLANCHER[i].sv ? OB.PLANCHER[i].g : 'Plancher') === g); return `<h3 class="galh">${esc(g === 'Plancher' ? 'Plancher' : g === 'Anatomi' ? 'Anatomiske illustrationer' : 'Fysiologi')} <span class="mut">${l.length}</span></h3>${gal(l)}`; }).join(''); };
   async function det(k) {
     lsel = k; list($('#lq').value); const d = $('#ldet');
     if (!k || k === 'plancher') {
-      d.innerHTML = `<h2>Plancher fra Gray's Anatomy</h2><p class="mut" style="margin:0">${Object.keys(OB.PLANCHER).length} plancher. Tryk på en for at se den i fuld størrelse.</p>${gal(Object.keys(OB.PLANCHER))}`;
-      d.querySelector('.gal').onclick = e => { const b = e.target.closest('[data-pl]'); if (b) openPlate(b.dataset.pl); };
+      d.innerHTML = `<h2>Plancher og illustrationer</h2><p class="mut" style="margin:0">${Object.keys(OB.PLANCHER).length} billeder. Tryk på et billede for at se det i fuld størrelse.</p>${galG()}`;
+      d.onclick = e => { const b = e.target.closest('[data-pl]'); if (b) openPlate(b.dataset.pl); };
       return;
     }
     if (k.startsWith('n:')) { d.innerHTML = ncard(k.slice(2)); return; }
@@ -1037,7 +1071,7 @@ function fastIdx() {
   for (const [k, n] of Object.entries(OB.NERVER)) a.push({ g: 'Nerver', t: n.n, sub: n.rod, b: `${n.fra}. Forsyner ${n.til}. ${n.note || ''}`, look: 'n:' + k });
   for (const [k, b] of Object.entries(OB.KNOGLER)) a.push({ g: 'Knogler', t: b.n, sub: b.da, b: b.punkter.join(', '), look: k });
   const synlig = new Set(KAPS.filter(kapSyn).flatMap(k => LES(k.id).flatMap(l => l.plancher || []))), skjult = new Set(KAPS.filter(k => !kapSyn(k)).flatMap(k => LES(k.id).flatMap(l => l.plancher || [])));
-  for (const [id, p] of Object.entries(OB.PLANCHER)) if (synlig.has(id) || !skjult.has(id)) a.push({ g: 'Figurer', t: p.t, sub: p.os ? 'OpenStax' : p.src ? 'Diagram' : "Gray's Anatomy", b: p.d || '', plate: id });
+  for (const [id, p] of Object.entries(OB.PLANCHER)) if (synlig.has(id) || !skjult.has(id)) a.push({ g: 'Figurer', t: p.t, sub: p.sv ? 'Servier Medical Art' : p.os ? 'OpenStax' : p.src ? 'Diagram' : "Gray's Anatomy", b: p.d || '', plate: id });
   return SIDX = a;
 }
 let EIDX = null;
@@ -1124,6 +1158,14 @@ function sog() {
 
 // ---------- router ----------
 const eksLoad = () => REN || OB.EKS ? Promise.resolve() : (eksLoad.p ||= new Promise(r => { const sc = document.createElement('script'); sc.src = 'data/eksamen.js'; sc.onload = sc.onerror = r; document.head.appendChild(sc); }));
+function kreditering() {
+  const L = OB.CREDITS.filter(c => c.brugt), kat = [...new Set(L.map(c => c.kat))];
+  const lnk = (u, t) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t);
+  app.innerHTML = `<article class="doc"><a href="#" class="back">‹ Tilbage</a><h1>Billedkreditering og licenser</h1>
+  <p class="mut">Her står, hvor billeder og modeller i Origo kommer fra, og under hvilken licens de må bruges. Ændrede modeller og billeder er markeret.</p>
+  ${kat.map(k => `<h2>${esc(k)}</h2><ul>${L.filter(c => c.kat === k).map(c => `<li><b>${lnk(c.url, c.kilde)}</b>, ${esc(c.ophav.replace(/\.$/, ""))}. ${lnk(c.licensUrl, c.licens)}.${c.bearbejdet ? ' Bearbejdet af Origo.' : ''}${c.delSamme ? ' Ændringer deles under samme licens.' : ''}${c.tekst ? ' ' + esc(c.tekst) : ''}${c.note ? ' ' + esc(c.note) : ''}</li>`).join('')}</ul>`).join('')}
+  <p class="mut">Licensen for et billede dækker ikke nødvendigvis logoer, tekster eller design fra den side, billedet kommer fra.</p></article>`;
+}
 function route() {
   flushNote?.(); lb.hidden = true; $('#acc')?.remove();
   const h = location.hash.slice(1) || 'hjem';
@@ -1139,6 +1181,7 @@ function route() {
   else if (h === 'noter') notes();
   else if (h === 'filer' || h.startsWith('filer/')) { flushNote = null; filer({ app, S, save, route, dialog, noteBox, noteWire, swipe, touch, newId, toast, tabs: stofTabs, findBegreb, has3d, planteFor, src, sky: () => CLOUD.user ? CLOUD.sb : null, login: () => konto('ind') }, h.slice(6)); }
   else if (h === 'privatliv') privatliv();
+  else if (h === 'kreditering') kreditering();
   else if (h === 'vilkaar') vilkaar();
   else if (h === 'synopsis') synopsis({ app, S, save, toast });
   else if (h === 'overblik') overblik();

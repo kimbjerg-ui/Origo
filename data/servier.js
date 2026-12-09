@@ -1,0 +1,30 @@
+// Illustrationer: Servier Medical Art, CC BY 4.0. Beskåret og gemt som webp. Kreditering står i data/credits.js.
+window.OB = window.OB || {};
+OB.PLANCHER = OB.PLANCHER || {};
+Object.assign(OB.PLANCHER, {
+  'sv-skelet': { lab: [[50, 6, "Kraniet", "Cranium"], [60, 17, "Kravebenet", "Clavicula"], [50, 24, "Brystbenet", "Sternum"], [68, 29, "Ribbenene", "Costae"], [50, 37, "Rygsøjlen (lænd)", "Vertebrae lumbales"], [76, 27, "Overarmsknoglen", "Humerus"], [83, 45, "Underarmens knogler", "Radius og ulna"], [62, 43, "Bækkenet", "Pelvis"], [65, 58, "Lårbenet", "Femur"], [60, 70, "Knæskallen", "Patella"], [60, 80, "Skinnebenet", "Tibia"]], t: "Skelettet", d: "Skelettet set forfra. Brusk og ledflader er farvet blåt.", src: 'img/sv/sv-skelet.webp', sv: 1, g: 'Anatomi' },
+  'sv-rygsojle': { t: "Rygsøjlen", d: "Rygsøjlen set fra siden. Man kan se de naturlige kurver i hals, bryst og lænd.", src: 'img/sv/sv-rygsojle.webp', sv: 1, g: 'Anatomi' },
+  'sv-knae-front': { t: "Knæleddet forfra", d: "Snit gennem knæleddet set forfra.", src: 'img/sv/sv-knae-front.webp', sv: 1, g: 'Anatomi' },
+  'sv-knae-side': { t: "Knæleddet fra siden", d: "Snit gennem knæleddet set fra siden.", src: 'img/sv/sv-knae-side.webp', sv: 1, g: 'Anatomi' },
+  'sv-led': { t: "Et normalt led", d: "Snit gennem et led med knogleender, ledbrusk og ledkapsel.", src: 'img/sv/sv-led.webp', sv: 1, g: 'Anatomi' },
+  'sv-muskel': { t: "Opbygningen af en skeletmuskel", d: "Muskelbundter og muskelfibre i en skeletmuskel.", src: 'img/sv/sv-muskel.webp', sv: 1, g: 'Anatomi' },
+  'sv-hjerte': { t: "Hjertet udefra", d: "Hjertet set forfra med de store kar og kranspulsårerne.", src: 'img/sv/sv-hjerte.webp', sv: 1, g: 'Anatomi' },
+  'sv-hjerte-snit': { lab: [[26, 12, "Øvre hulvene", "Vena cava superior"], [41, 17, "Aorta (hovedpulsåren)", "Aorta"], [66, 22, "Lungearterien", "Truncus pulmonalis"], [18, 52, "Højre forkammer", "Atrium dextrum"], [42, 62, "Højre hjertekammer", "Ventriculus dexter"], [74, 40, "Venstre forkammer", "Atrium sinistrum"], [73, 63, "Venstre hjertekammer", "Ventriculus sinister"], [22, 90, "Nedre hulvene", "Vena cava inferior"]], t: "Hjertet i snit", d: "Snit gennem hjertet, hvor man kan se hjertekamre og klapper.", src: 'img/sv/sv-hjerte-snit.webp', sv: 1, g: 'Anatomi' },
+  'sv-mavesaek': { t: "Mavesækken", d: "Mavesækken set udefra.", src: 'img/sv/sv-mavesaek.webp', sv: 1, g: 'Anatomi' },
+  'sv-lever': { t: "Leveren og galdeblæren", d: "Leveren med galdeblæren og galdevejene.", src: 'img/sv/sv-lever.webp', sv: 1, g: 'Anatomi' },
+  'sv-tarm': { t: "Tarmen", d: "Tarmslyngerne set forfra.", src: 'img/sv/sv-tarm.webp', sv: 1, g: 'Anatomi' },
+  'sv-fordojelse': { t: "Fordøjelsessystemet", d: "Hele fordøjelseskanalen fra mund til endetarm med mavesæk og lever.", src: 'img/sv/sv-fordojelse.webp', sv: 1, g: 'Anatomi' },
+  'sv-nyre': { t: "Nyren i snit", d: "Snit gennem nyren med nyrebark, nyremarv og nyrebækken.", src: 'img/sv/sv-nyre.webp', sv: 1, g: 'Anatomi' },
+  'sv-oere': { t: "Øret", d: "Snit gennem øret med ydre øre, mellemøre og det indre øre.", src: 'img/sv/sv-oere.webp', sv: 1, g: 'Anatomi' },
+  'sv-rygmarv': { t: "Rygmarven i tværsnit", d: "Tværsnit af rygmarven. Den grå substans ligner en sommerfugl, og den hvide ligger udenom.", src: 'img/sv/sv-rygmarv.webp', sv: 1, g: 'Anatomi' },
+  'sv-isjias': { t: "Isjiasnerven", d: "Isjiasnerven fra rygmarven gennem balden og ned ad låret, set bagfra.", src: 'img/sv/sv-isjias.webp', sv: 1, g: 'Anatomi' },
+  'sv-nerve': { t: "En nerve i tværsnit", d: "Opbygningen af en perifer nerve med nervefibre samlet i bundter.", src: 'img/sv/sv-nerve.webp', sv: 1, g: 'Anatomi' },
+  'sv-hjerne': { lab: [[80, 27, "Pandelap", "Lobus frontalis"], [65, 33, "Hjernebjælken", "Corpus callosum"], [63, 40, "Sideventrikel", "Ventriculus lateralis"], [50, 44, "Thalamus", "Thalamus"], [60, 62, "Hypofysen", "Hypophysis"], [28, 66, "Lillehjernen", "Cerebellum"], [46, 72, "Hjernestammen", "Truncus encephali"], [17, 52, "Baghovedlap", "Lobus occipitalis"]], t: "Hjernen i midtsnit", d: "Midtsnit gennem hjernen. Man kan se storhjernen, lillehjernen og hjernestammen.", src: 'img/sv/sv-hjerne.webp', sv: 1, g: 'Fysiologi' },
+  'sv-lunger': { t: "Lungerne", d: "Lungerne med luftrør og lapper.", src: 'img/sv/sv-lunger.webp', sv: 1, g: 'Fysiologi' },
+  'sv-luftveje': { t: "Luftvejene", d: "Luftvejene, der leder luften fra næse og mund ned til lungerne.", src: 'img/sv/sv-luftveje.webp', sv: 1, g: 'Fysiologi' },
+  'sv-gas-lunge': { t: "Gasudveksling i lungerne", d: "Ilt og kuldioxid udveksles mellem luft og blod i lungerne.", src: 'img/sv/sv-gas-lunge.webp', sv: 1, g: 'Fysiologi' },
+  'sv-gas-vaev': { t: "Gasudveksling i vævene", d: "Ilt afgives til vævene, og kuldioxid tages op i det store kredsløb.", src: 'img/sv/sv-gas-vaev.webp', sv: 1, g: 'Fysiologi' },
+  'sv-nefron': { t: "Nefronerne", d: "Nyrens nefroner i nyrebark og nyremarv.", src: 'img/sv/sv-nefron.webp', sv: 1, g: 'Fysiologi' },
+  'sv-strube': { t: "Strubehovedet", d: "Strubehovedet set forfra med brusk og luftrør.", src: 'img/sv/sv-strube.webp', sv: 1, g: 'Fysiologi' },
+  'sv-aorta': { t: "Aorta", d: "Aorta fra aortabuen og ned til delingen i bækkenet.", src: 'img/sv/sv-aorta.webp', sv: 1, g: 'Fysiologi' },
+});
