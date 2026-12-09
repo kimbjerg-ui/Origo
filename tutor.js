@@ -1,5 +1,5 @@
 // Origo · Tutor. Svarer kun ud fra Origos eget indhold og brugerens noter, med henvisning til kilden.
-import { byggIndeks, spoerg, opfoelgning } from './ai.js?v=26';
+import { byggIndeks, spoerg, opfoelgning } from './ai.js?v=27';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const NIV = [['kort', 'Kort'], ['grundigt', 'Grundigt'], ['eksamen', 'Eksamensniveau']];
@@ -55,7 +55,7 @@ export function tutor(ctx) {
         const v = o.valg[+b.dataset.i]; b.classList.add(v.ok ? 'ok' : 'bad');
         bub.querySelectorAll('[data-i]').forEach((x, i) => { if (o.valg[i].ok) x.classList.add('ok'); x.disabled = true; });
         bub.querySelector('.tfb').innerHTML = `<p><b>${v.ok ? 'Rigtigt.' : 'Ikke helt.'}</b> ${esc(o.x || '')}</p><p class="mut">Se mere i <a href="${esc(o.kilde.href)}">${esc(o.kilde.sted)}</a>. <button class="btn line" data-t="1">Næste spørgsmål</button></p>`;
-        S.xp = (S.xp || 0) + (v.ok ? 2 : 0); ctx.save?.();
+        S.xp = (S.xp || 0) + (v.ok ? 2 : 0); if (!v.ok) ctx.fejl?.(o.kilde.kap, o); ctx.save?.();
       };
     }
     L.appendChild(bub); L.scrollTop = L.scrollHeight;
