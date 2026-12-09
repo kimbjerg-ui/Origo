@@ -1,10 +1,10 @@
-import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=35';
+import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=37';
 import { mount } from './viewer3d.js';
 import { eksamen, eksForLekt } from './eksamen.js';
-import { grupper, gruppeSync } from './grupper.js?v=35';
-import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd, filTekst, filTilfoej } from './filer.js?v=35';
-import { synopsis } from './synopsis.js?v=35';
-import { tutor } from './tutor.js?v=35';
+import { grupper, gruppeSync } from './grupper.js?v=37';
+import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd, filTekst, filTilfoej } from './filer.js?v=37';
+import { synopsis } from './synopsis.js?v=37';
+import { tutor } from './tutor.js?v=37';
 startSprog();
 {
 const OB = window.OB;
@@ -117,7 +117,7 @@ function setCloud(st) { CLOUD.state = st; chips(); }
 (async () => {
   if (!CFG.supabaseUrl || !CFG.supabaseKey) return;
   try {
-    const { createClient } = await import('./vendor/supabase/supabase.js?v=35');
+    const { createClient } = await import('./vendor/supabase/supabase.js?v=37');
     CLOUD.sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } });
     const { data } = await CLOUD.sb.auth.getSession();
     if (data.session) { CLOUD.user = data.session.user; await pull(); } else setCloud('ude');
@@ -189,7 +189,7 @@ function privatliv() {
   <h2>Uden profil</h2><p>Din fremgang (færdige lektioner, quizsvar, repetitionskort, dine egne kort, XP, eksamensdato og en evt. holdkode) gemmes kun i din egen browser. Intet sendes til os.</p>
   <h2>Med profil</h2><p>Vi gemmer din e-mail, en krypteret version af din adgangskode og din fremgang. Data ligger hos Supabase på servere i EU. Vi bruger dem kun til at vise dig din egen fremgang: de sælges ikke, deles ikke og bruges ikke til reklame. Andre brugere kan ikke se dine data, bortset fra det, du selv deler i en studiegruppe (se nedenfor).</p>
   <h2>Dine egne filer</h2><p>PowerPoints, Word-filer, PDF'er og billeder, du lægger ind under Mit stof, læses i din browser og gemmes på den enhed, du bruger. Er du logget ind, gemmes teksten fra filerne (ikke billederne) også på din profil hos Supabase i EU, så du har den på alle dine enheder. Kun du kan se dine filer. De deles ikke med andre, medmindre du selv deler en fil i en studiegruppe, og du kan slette dem når som helst. Bruger du «Lav kort med AI», sendes teksten fra den valgte fil (aldrig billederne) til Claude fra Anthropic, som laver kortforslagene. Teksten bruges kun til det. Læg kun materiale ind, du selv har adgang til gennem din uddannelse, og del det ikke videre.</p><h2>Studiegrupper</h2><p>Opretter eller deltager du i en studiegruppe, kan de andre i gruppen se dit kaldenavn og disse tal: din streak, dine point, hvor mange lektioner du har gennemført, og hvor mange kort der sidder. De ser aldrig dine fejl, svar eller noter. Det, du selv vælger at dele, ligger i gruppen og kan ses af alle medlemmer: kort, noter, filer (kun tekst, aldrig billeder) og dine point i en quiz-udfordring. Del kun materiale, du har lov til at dele. Underviserens slides og bøger er ofte beskyttet af ophavsret. Ingen uden for gruppen kan se noget af det. Man kommer kun med i en gruppe med dens kode, og ejeren kan fjerne medlemmer og lave en ny kode.</p><p>Forlader du en gruppe, fjernes din fremgang og dine udfordringssvar fra den. Kort, noter og filer, du har delt, bliver i gruppen, og kopier, andre har taget, bliver hos dem, men du kan bede ejeren om at slette det delte. Sletter du din profil, slettes alt, du har delt, også. Er du ejer, bør du forlade gruppen først, så ejerskabet går videre til et andet medlem. Ellers slettes hele gruppen sammen med din profil.</p><h2>Cookies og sporing</h2><p>Origo bruger ingen reklame- eller statistikcookies. Når du er logget ind, gemmer browseren en login-nøgle, så du ikke skal logge ind hver gang.</p>
-  <h2>Dine rettigheder</h2><p>Du kan til enhver tid slette din profil og al gemt fremgang: tryk på profilknappen øverst og vælg «Slet min profil». Spørgsmål kan sendes til Kim Bjerg, der står bag Origo.</p>
+  <h2>Dine rettigheder</h2><p>Du kan til enhver tid slette din profil og al gemt fremgang: tryk på profilknappen øverst og vælg «Slet min profil». Er du ejer af en studiegruppe, går ejerskabet videre til det ældste medlem; er du alene i gruppen, slettes den. Det, du selv har delt i en gruppe (kort, filer og udfordringer), fjernes sammen med din profil. Spørgsmål kan sendes til Kim Bjerg, der står bag Origo.</p>
   <p class="mut">Plancher og 3D-modeller er under åbne licenser, se bunden af siden. Forelæsningsmaterialet er holdets og er låst med en holdkode.</p></article>`;
 }
 function vilkaar() {
@@ -201,7 +201,7 @@ function vilkaar() {
   <p>Filerne bruges kun til dig. De deles ikke med andre, medmindre du selv deler dem i en studiegruppe. Deler du en fil i en gruppe, deler du kun teksten, og du bekræfter, at du må dele den.</p>
   <h2>AI-kort kan tage fejl</h2><p>Kort, quizzer og forslag, der laves med AI, kan indeholde fejl, mangler eller forældede oplysninger. Tjek dem mod din pensumbog og dine undervisere, før du stoler på dem eller bruger dem til eksamen. Origo er et øvebord, ikke en erstatning for din undervisning, og indholdet er ikke rådgivning om behandling af rigtige patienter.</p>
   <p>Når du laver AI-kort, sendes teksten fra den valgte fil til Claude fra Anthropic. Billederne sendes ikke. Teksten bruges ikke til at træne modeller. Der er en grænse for, hvor mange AI-kort du kan lave om måneden.</p>
-  <h2>Hvis noget skal fjernes</h2><p>Mener du, at noget i Origo eller i en brugers fil krænker dine rettigheder, så skriv til os via <a href="feedback.html">feedback-siden</a> og skriv «Fjern materiale» sammen med, hvad det drejer sig om og hvor du har set det. Vi fjerner materialet hurtigst muligt og vurderer sagen bagefter. Vi kan lukke en profil, der gentagne gange lægger materiale ind uden ret.</p>
+  <h2>Hvis noget skal fjernes</h2><p>Mener du, at noget i Origo eller i en brugers fil krænker dine rettigheder, så skriv til os ${CFG.kontaktMail ? `på <a href="mailto:${esc(CFG.kontaktMail)}">${esc(CFG.kontaktMail)}</a>` : 'via <a href="feedback.html">feedback-siden</a>'} og skriv «Fjern materiale» sammen med, hvad det drejer sig om og hvor du har set det. Vi fjerner materialet hurtigst muligt og vurderer sagen bagefter. Vi kan lukke en profil, der gentagne gange lægger materiale ind uden ret.</p>
   <h2>Indhold og licenser</h2><p>Plancher og 3D-modeller er under åbne licenser, som står nederst på siden. Origos egne tekster, quizzer og tegninger tilhører Kim Bjerg. Du må bruge dem til din egen læring, men ikke videregive eller sælge dem.</p>
   <h2>Betaen og ændringer</h2><p>Origo er under udvikling og stilles til rådighed, som det er. Vi kan ændre appen og disse vilkår. Gør vi det på en måde, der betyder noget for dig, siger vi det i appen.</p>
   <h2>Din profil og dine data</h2><p>Du kan slette din profil og dine data, når du vil. Se <a href="#privatliv">privatlivssiden</a> for, hvordan dine data behandles.</p></article>`;
@@ -500,6 +500,12 @@ function skraelInfo(v, peel, out, back, skjulNavne) {
 }
 
 // ---------- lektion ----------
+const MND = ['jan.', 'feb.', 'mar.', 'apr.', 'maj', 'jun.', 'jul.', 'aug.', 'sep.', 'okt.', 'nov.', 'dec.'];
+function tjekLinje(id) {
+  const t = (OB.TJEK || {})[id], m = t && /^(\d{4})-(\d{2})-(\d{2})$/.exec(t.dato || '');
+  if (!t || !t.af || !m) return '<p class="tjek" title="Lektionen er skrevet til Origo og er ikke gennemlæst af en fagperson endnu.">Ikke fagligt tjekket endnu</p>';
+  return `<p class="tjek ok"><span>✓ Fagligt gennemlæst af <b>${esc(t.af)}</b>${t.titel ? `, ${esc(t.titel)}` : ''} · ${+m[3]}. ${MND[+m[2] - 1]} ${m[1]}</span></p>`;
+}
 function lesson(kap, i) {
   const K = KAP[kap], L = LES(kap), l = L[i], id = `${kap}-${i + 1}`; S.sidst = id; save();
   const t3 = l.tredje;
@@ -510,7 +516,7 @@ function lesson(kap, i) {
     <ol>${L.map((x, j) => `<li><a href="#${kap}-${j + 1}"${j === i ? ' aria-current="page"' : ''}><span class="nr">${x.nr}</span>${esc(x.titel)}${S.done[`${kap}-${j + 1}`] ? '<span class="ok">✓</span>' : ''}</a></li>`).join('')}</ol>
   </aside>
   <article class="lart">
-    <div><div class="kick">Lektion ${l.nr} · ca. ${l.min} minutter · +40 XP</div><h1 style="margin-top:6px">${esc(l.titel)}</h1><p class="lead">${esc(l.intro)}</p></div>
+    <div><div class="kick">Lektion ${l.nr} · ca. ${l.min} minutter · +40 XP</div><h1 style="margin-top:6px">${esc(l.titel)}</h1><p class="lead">${esc(l.intro)}</p>${tjekLinje(id)}</div>
     <figure class="fig" style="margin:0">
       <div class="ftabs" role="tablist">${l.anim ? '<button role="tab" aria-selected="true" data-t="an">Animation</button>' : ''}<button role="tab" aria-selected="${!l.anim}" data-t="pl">Plancher</button>${t3 ? '<button role="tab" aria-selected="false" data-t="3d">3D-model</button>' : ''}<span class="sp note" id="fHint">Tryk på planchen for at zoome</span></div>
       <div id="fBody"></div>

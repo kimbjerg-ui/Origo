@@ -3,5 +3,6 @@
 // Står felterne tomme, virker siden uden login, og fremgangen gemmes kun i browseren.
 window.OVB_CONFIG = {
   supabaseUrl: 'https://wplhjijhewolaylscuev.supabase.co',
-  supabaseKey: 'sb_publishable_mB70zSF1ExX0iFMcq15CgQ_zoFXOAzG'
+  supabaseKey: 'sb_publishable_mB70zSF1ExX0iFMcq15CgQ_zoFXOAzG',
+  kontaktMail: '' // e-mailadresse til henvendelser om rettigheder; står den tom, bruges feedback-siden
 };
