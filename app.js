@@ -1,9 +1,9 @@
-import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=29';
+import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=30';
 import { mount } from './viewer3d.js';
 import { eksamen, eksForLekt } from './eksamen.js';
-import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=29';
-import { synopsis } from './synopsis.js?v=29';
-import { tutor } from './tutor.js?v=29';
+import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=30';
+import { synopsis } from './synopsis.js?v=30';
+import { tutor } from './tutor.js?v=30';
 startSprog();
 {
 const OB = window.OB;
@@ -39,7 +39,7 @@ const profilKort = () => `<section class="profil card" aria-labelledby="pf"><h2 
   <div class="sembar" role="group" aria-label="Uddannelse">${UDD.map(([k, t]) => `<button type="button" class="chip semc${S.udd === k ? ' on' : ''}" data-udd="${k}" aria-pressed="${S.udd === k}">${t}</button>`).join('')}</div>
   ${S.udd === 'andre' ? `<input class="pfin" id="pfAndet" type="text" maxlength="60" value="${esc(S.uddAndet)}" placeholder="Hvilken uddannelse? Fx radiografi, jordemoder, bioanalytiker" aria-label="Din uddannelse">` : ''}
   <input class="pfin" id="pfMaal" type="text" maxlength="140" value="${esc(S.maal)}" placeholder="Dit mål, fx bestå anatomieksamen i januar" aria-label="Dit mål">
-  ${S.udd && S.udd !== 'fys' ? `<p class="mut small">Eksamensforløbet og synopsis-hjælperen er skrevet til fysioterapi. Anatomi, fysiologi, kredsløb, fordøjelse og patologi kan du bruge som de er.${S.udd === 'syg' || S.udd === 'andre' ? ' Led- og regionsanatomien er skjult som fordybelse, og du kan slå den til under Kapitler.' : ''} Sygepleje- og andre uddannelsesspecifikke cases er ikke lavet endnu.</p>` : ''}</section>`;
+  ${S.udd && S.udd !== 'fys' ? `<p class="mut small">Forløbet er skrevet til fysioterapi, men du kan indsætte dine egne slides, PowerPoints og andet under Mit stof. Anatomi, fysiologi, kredsløb, fordøjelse og patologi kan du bruge som de er.${S.udd === 'syg' || S.udd === 'andre' ? ' Led- og regionsanatomien er skjult som fordybelse, og du kan slå den til under Kapitler.' : ''} Sygepleje- og andre uddannelsesspecifikke cases er ikke lavet endnu.</p>` : ''}</section>`;
 function profilWire() {
   $$('[data-udd]').forEach(b => b.onclick = () => { S.udd = S.udd === b.dataset.udd ? '' : b.dataset.udd; SIDX = null; EIDX = null; save(); route(); });
   $$('[data-alle]').forEach(b => b.onclick = () => { S.alle = !S.alle; SIDX = null; EIDX = null; save(); route(); });
