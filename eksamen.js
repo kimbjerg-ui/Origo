@@ -437,7 +437,7 @@ function oral(items) {
 // ---------- indgang ----------
 export async function eksamen(ctx, path) {
   await eksamenInd(ctx, path);
-  if ((!path || !['prove', 'fys', 'ordbog'].includes(path) && !path.startsWith('f-') && !item(path)) && ctx.S.udd && ctx.S.udd !== 'fys') ctx.app.insertAdjacentHTML('afterbegin', '<p class="card" style="padding:12px 16px;margin-bottom:16px"><b>Eksamensforløbet er skrevet til fysioterapi (KP).</b> Spørgsmålene om anatomi og fysiologi kan du stadig bruge til at øve dig, men opgavekrav og synopsis gælder ikke din uddannelse.</p>');
+  if ((!path || !['prove', 'fys', 'ordbog'].includes(path) && !path.startsWith('f-') && !item(path)) && ctx.S.udd && ctx.S.udd !== 'fys') ctx.app.insertAdjacentHTML('afterbegin', '<p class="card" style="padding:12px 16px;margin-bottom:16px"><b>Forløbet er skrevet til fysioterapi.</b> Men du kan indsætte dine egne slides, PowerPoints, Word-filer, PDF&#39;er og billeder under <a href="#filer">Mit stof</a> og bruge dem sammen med tutoren, søgningen og kortene.</p>');
 }
 async function eksamenInd(ctx, path) {
   X = ctx;
