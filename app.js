@@ -1,13 +1,14 @@
-import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=39';
+import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=40';
 import { mount } from './viewer3d.js';
 import { eksamen, eksForLekt } from './eksamen.js';
-import { grupper, gruppeSync } from './grupper.js?v=39';
-import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd, filTekst, filTilfoej } from './filer.js?v=39';
-import { synopsis } from './synopsis.js?v=39';
-import { tutor } from './tutor.js?v=39';
+import { grupper, gruppeSync } from './grupper.js?v=40';
+import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd, filTekst, filTilfoej } from './filer.js?v=40';
+import { synopsis } from './synopsis.js?v=40';
+import { tutor } from './tutor.js?v=40';
 startSprog();
 {
 const OB = window.OB;
+const REN = window.OVB_CONFIG?.variant === 'ren';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -19,7 +20,7 @@ const src = id => OB.PLANCHER[id]?.src || `img/${id}.webp`;
 const kilde = id => OB.PLANCHER[id]?.os ? 'Figur: OpenStax, Anatomy and Physiology 2e, CC BY 4.0.' : OB.PLANCHER[id]?.src ? 'Diagram: Origo.' : `Gray's Anatomy, fig. ${id.slice(1).replace(/[a-z]+$/, '')}.`;
 
 // ---------- kapitler ----------
-const KAPS = OB.KAPITLER.filter(k => k.klar && OB.LEKTIONER[k.id]);
+const KAPS = OB.KAPITLER.filter(k => k.klar && OB.LEKTIONER[k.id] && !k.skjult);
 const KAP = Object.fromEntries(KAPS.map(k => [k.id, k]));
 const LES = id => OB.LEKTIONER[id];
 // Semestre: hvilke semestre hvert kapitel hører til. Man kan slå semestre til og fra (S.sem; ingen værdi = alle er slået til).
@@ -31,7 +32,7 @@ const ikkeFys = () => !!S.udd && S.udd !== 'fys';
 const FORDYB = new Set(['skulder', 'albue', 'hofte', 'fod', 'ryg']);
 const fordybSkjult = () => (S.udd === 'syg' || S.udd === 'andre') && !S.alle;
 const semOn = n => ikkeFys() || !Array.isArray(S.sem) || S.sem.includes(n);
-const kapSyn = k => !(FORDYB.has(k.id) && fordybSkjult()) && (!SEM[k.id] || SEM[k.id].some(semOn));
+const kapSyn = k => !!k && !k.skjult && !(FORDYB.has(k.id) && fordybSkjult()) && (!SEM[k.id] || SEM[k.id].some(semOn));
 const alleBar = () => (S.udd === 'syg' || S.udd === 'andre') ? `<div class="sembar" role="group" aria-label="Fordybelse"><span class="mut">Led og regioner (skulder, albue, hofte, fod, ryg)</span><button type="button" class="chip semc${S.alle ? ' on' : ''}" data-alle aria-pressed="${!!S.alle}">${S.alle ? 'Vises' : 'Skjult som fordybelse'}</button></div>` : '';
 const semBar = () => ikkeFys() ? alleBar() : `<div class="sembar" role="group" aria-label="Semestre"><span class="mut">Mine semestre</span>${SEMS.map(n => `<button type="button" class="chip semc${semOn(n) ? ' on' : ''}" data-sem="${n}" aria-pressed="${semOn(n)}">${n}. semester</button>`).join('')}</div>`;
 // Min profil: uddannelse og mål. Gemmes i S og følger med brugerens data.
@@ -74,7 +75,7 @@ const KEY = 'oevebord2';
 const DEF = { sem: null, done: {}, quiz: {}, xp: 0, days: [], cards: {}, stats: {}, mine: [], noter: [], fnavn: {}, eksamen: '', fejl: {}, udd: '', uddAndet: '', maal: '', sidst: '', scope: 'alt', scope3d: 'skulder' };
 let S = { ...DEF };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
-if (S.scope3d !== 'alle' && (!KAP[S.scope3d] || !KAP[S.scope3d].r3d)) S.scope3d = KAPS.find(k => k.r3d).id;
+if (S.scope3d !== 'alle' && (!KAP[S.scope3d] || !KAP[S.scope3d].r3d)) S.scope3d = KAPS.find(k => k.r3d)?.id || 'alle';
 if (!Array.isArray(S.sem) || !S.sem.length) S.sem = null;
 if (!Array.isArray(S.mine)) S.mine = [];
 if (!S.fejl || typeof S.fejl !== 'object' || Array.isArray(S.fejl)) S.fejl = {};
@@ -117,7 +118,7 @@ function setCloud(st) { CLOUD.state = st; chips(); }
 (async () => {
   if (!CFG.supabaseUrl || !CFG.supabaseKey) return;
   try {
-    const { createClient } = await import('./vendor/supabase/supabase.js?v=39');
+    const { createClient } = await import('./vendor/supabase/supabase.js?v=40');
     CLOUD.sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } });
     const { data } = await CLOUD.sb.auth.getSession();
     if (data.session) { CLOUD.user = data.session.user; await pull(); } else setCloud('ude');
@@ -232,9 +233,9 @@ for (const [k, m] of Object.entries(OB.MUSKLER)) {
   }
 }
 for (const [k, n] of Object.entries(OB.NERVER)) {
-  const kaps = kapsOf('n:' + k); const use = kaps.length ? kaps : [KAPS[0].id];
+  const kaps = kapsOf('n:' + k); const use = kaps.length ? kaps : KAPS[0] ? [KAPS[0].id] : [];
   const all = Object.values(OB.NERVER).map(x => x.til).filter(v => v !== n.til);
-  CARDS.push({ id: `n:${k}`, kaps: use, q: `Hvad innerverer <i class="la">${esc(n.n)}</i>?`, a: n.til, d: all, x: `${n.n} (${n.rod}) fra ${n.fra.toLowerCase()}. ${n.note}` });
+  if (use.length) CARDS.push({ id: `n:${k}`, kaps: use, q: `Hvad innerverer <i class="la">${esc(n.n)}</i>?`, a: n.til, d: all, x: `${n.n} (${n.rod}) fra ${n.fra.toLowerCase()}. ${n.note}` });
 }
 for (const k of KAPS) LES(k.id).forEach((l, n) => l.quiz.forEach((q, j) => CARDS.push({ id: `q:${k.id}-${n + 1}-${j}`, kaps: [k.id], q: esc(q.q), a: q.a[q.r], d: q.a.filter((_, x) => x !== q.r), x: q.x })));
 const CARD = Object.fromEntries(CARDS.map(c => [c.id, c]));
@@ -361,9 +362,10 @@ function overblik() {
 }
 
 function home() {
-  let [kap, li] = parseLesson(S.sidst) || [KAPS[0].id, 0];
-  if (!kapSyn(KAP[kap])) [kap, li] = [(KAPS.find(kapSyn) || KAPS[0]).id, 0];
-  const L = LES(kap), les = L[li], last = `${kap}-${li + 1}`, n = lessonDone(kap), pct = Math.round(n / L.length * 100);
+  const TOM = !KAPS.length;
+  let [kap, li] = TOM ? ['', 0] : parseLesson(S.sidst) || [KAPS[0].id, 0];
+  if (!TOM && !kapSyn(KAP[kap])) [kap, li] = [(KAPS.find(kapSyn) || KAPS[0]).id, 0];
+  const L = TOM ? [] : LES(kap), les = L[li], last = `${kap}-${li + 1}`, n = TOM ? 0 : lessonDone(kap), pct = TOM ? 0 : Math.round(n / L.length * 100);
   const due = dueList('alt').length;
   const days = S.eksamen ? Math.ceil((new Date(S.eksamen + 'T12:00:00') - new Date(dayStr() + 'T12:00:00')) / 864e5) : null;
   const known = CARDS.filter(c => S.cards[c.id] && S.cards[c.id].box >= 3).length;
@@ -380,13 +382,13 @@ function home() {
   </div>
   <div id="exBox" hidden class="card" style="margin:-10px 0 24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center"><label for="exD">Eksamensdato</label><input id="exD" type="date" value="${esc(S.eksamen)}" style="font:16px var(--sans);min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--s2);color:var(--ink)"><button class="btn acc" id="exOk">Gem</button></div>
   <div class="duo">
-    <a class="cont" href="#${last}">
+    ${TOM ? `<a class="cont" href="#noter"><span class="eyebrow">Kom i gang</span><span class="t">Læg dit eget stof ind</span><p>Upload dine noter, slides og PDF'er under Mit stof, og få kort og spørgsmål ud fra dem.</p><span style="display:flex;align-items:center;gap:14px;margin-top:8px;flex-wrap:wrap;position:relative"><span class="btn acc">Åbn Mit stof</span></span></a>` : `<a class="cont" href="#${last}">
       <img src="${src(les.plancher[0])}" alt="">
       <span class="eyebrow">${started ? 'Fortsæt hvor du slap' : 'Start her'}</span>
       <span class="t">${esc(KAP[kap].titel)} · ${les.nr}. ${esc(les.titel)}</span>
       <p>${esc(les.intro)}</p>
       <span style="display:flex;align-items:center;gap:14px;margin-top:8px;flex-wrap:wrap;position:relative"><span class="btn acc">${S.done[last] ? 'Gennemgå igen' : started ? 'Fortsæt lektionen' : 'Start lektionen'}</span><span class="note">Kapitlet er ${pct} % færdigt</span></span>
-    </a>
+    </a>`}
     <div class="card rep">
       <span class="eyebrow">Dagens repetition</span>
       <span class="n">${due} <span style="font-size:20px;font-weight:500">kort</span></span>
@@ -394,12 +396,12 @@ function home() {
       <a class="btn line" href="#oev" id="goRep" style="margin-top:auto">Start runden</a>
     </div>
   </div>
-  ${semOn(2) ? `<a class="exban" href="#eksamen"><span><span class="eyebrow">Eksamen · 2. semester</span><b>Regioner, generelle spørgsmål, fysiologi og prøveeksamen</b><span class="mut">Modelbesvarelser, stikord og mundtlig træning på tid.</span></span><span class="btn line">Åbn eksamen →</span></a>` : ''}
+  ${!REN && semOn(2) ? `<a class="exban" href="#eksamen"><span><span class="eyebrow">Eksamen · 2. semester</span><b>Regioner, generelle spørgsmål, fysiologi og prøveeksamen</b><span class="mut">Modelbesvarelser, stikord og mundtlig træning på tid.</span></span><span class="btn line">Åbn eksamen →</span></a>` : ''}
   <a class="exban" href="#grupper"><span><span class="eyebrow">Studiegrupper</span><b>Læs sammen med dem, du læser med</b><span class="mut">Fælles kort, noter og filer, quiz-udfordringer og hinandens fremgang. Man deltager med en kode.</span></span><span class="btn line">Åbn grupperne →</span></a>
   <a class="exban" href="#overblik"><span><span class="eyebrow">Dit overblik</span><b>Se, hvad der sidder, og hvad du skal øve</b><span class="mut">Fremgang pr. kapitel, styrker og svagheder og dine næste skridt.</span></span><span class="btn line">Åbn overblikket →</span></a>
   <a class="exban" href="#tutor"><span><span class="eyebrow">Nyt · Øvelser</span><b>Spørg din tutor</b><span class="mut">Stil et spørgsmål og få svar fra lektionerne, eksamenssvarene og dine egne noter, med kilde. Den gætter ikke.</span></span><span class="btn acc">Prøv tutoren →</span></a>
-  ${semOn(2) ? `<a class="exban" href="#synopsis"><span><span class="eyebrow">Eksamen · 2. semester · del 1</span><b>Synopsis-hjælper til holdtræning</b><span class="mut">Vælg målgruppe og træningsform, og få hjælp til synopsis og eksamination.</span></span><span class="btn line">Åbn hjælperen →</span></a>` : ''}
-  ${semOn(2) || semOn(3) ? `<a class="exban" href="#eks/fys"><span><span class="eyebrow">Eksamen · 3. semester · humanfysiologi</span><b>Fysiologi-eksamen: de kendte spørgsmål</b><span class="mut">Kredsløb, åndedræt, muskler, træning og stofskifte med stikord, modelbesvarelser og quiz.</span></span><span class="btn line">Åbn</span></a>` : ''}
+  ${!REN && semOn(2) ? `<a class="exban" href="#synopsis"><span><span class="eyebrow">Eksamen · 2. semester · del 1</span><b>Synopsis-hjælper til holdtræning</b><span class="mut">Vælg målgruppe og træningsform, og få hjælp til synopsis og eksamination.</span></span><span class="btn line">Åbn hjælperen →</span></a>` : ''}
+  ${!REN && (semOn(2) || semOn(3)) ? `<a class="exban" href="#eks/fys"><span><span class="eyebrow">Eksamen · 3. semester · humanfysiologi</span><b>Fysiologi-eksamen: de kendte spørgsmål</b><span class="mut">Kredsløb, åndedræt, muskler, træning og stofskifte med stikord, modelbesvarelser og quiz.</span></span><span class="btn line">Åbn</span></a>` : ''}
   <section aria-labelledby="kh" style="margin-bottom:34px"><h2 id="kh" style="margin-bottom:14px">Kapitler</h2>${profilKort()}${semBar()}<div class="kgrid">${OB.KAPITLER.filter(kapSyn).map(kapCard).join('')}</div></section>
   <section class="card" aria-labelledby="wh"><h2 id="wh" style="font-size:22px;margin-bottom:8px">Det driller dig lige nu</h2>${weak.length
     ? `<ul class="plain weak">${weak.map(([id, s]) => `<li><span>${CARD[id].q}</span><span>${s.w} forkert, ${s.r} rigtigt</span></li>`).join('')}</ul>`
@@ -1083,7 +1085,7 @@ function snippet(b, ws) {
   return (s ? '… ' : '') + b.slice(s, e).trim() + (e < b.length ? ' …' : '');
 }
 function sog() {
-  if (!OB.EKS && !sog.loading) { sog.loading = true; const sc = document.createElement('script'); sc.src = 'data/eksamen.js'; sc.onload = () => { EIDX = null; $('#sQ')?.dispatchEvent(new Event('input')); }; document.head.append(sc); }
+  if (!REN && !OB.EKS && !sog.loading) { sog.loading = true; const sc = document.createElement('script'); sc.src = 'data/eksamen.js'; sc.onload = () => { EIDX = null; $('#sQ')?.dispatchEvent(new Event('input')); }; document.head.append(sc); }
   const { d, close } = dialog(`<div class="sogh"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sQ" type="search" autocomplete="off" spellcheck="false" placeholder="Søg i alt, fx rotatormanchet eller n. ulnaris" aria-label="Søg i Origo" aria-controls="sRes" autofocus><button class="pill" type="button" data-x>Luk</button></div>
     <div id="sRes" class="sres" role="region" aria-live="polite"></div>`, 'sog');
   const inp = $('#sQ'), res = $('#sRes'); let hits = [];
@@ -1121,7 +1123,7 @@ function sog() {
 }
 
 // ---------- router ----------
-const eksLoad = () => OB.EKS ? Promise.resolve() : (eksLoad.p ||= new Promise(r => { const sc = document.createElement('script'); sc.src = 'data/eksamen.js'; sc.onload = sc.onerror = r; document.head.appendChild(sc); }));
+const eksLoad = () => REN || OB.EKS ? Promise.resolve() : (eksLoad.p ||= new Promise(r => { const sc = document.createElement('script'); sc.src = 'data/eksamen.js'; sc.onload = sc.onerror = r; document.head.appendChild(sc); }));
 function route() {
   flushNote?.(); lb.hidden = true; $('#acc')?.remove();
   const h = location.hash.slice(1) || 'hjem';
@@ -1130,6 +1132,7 @@ function route() {
   $$('nav.main a').forEach(a => { if (a.dataset.r === sec) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (les) lesson(les[0], les[1]);
   else if (kap) chapter(h);
+  else if (REN && (h === 'eksamen' || h.startsWith('eks/') || h === 'synopsis')) location.hash = '#hjem';
   else if (h === 'laer') chapters();
   else if (h === 'oev') practice();
   else if (h === 'opslag') lookup();
