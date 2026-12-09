@@ -1,9 +1,9 @@
-import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=25';
+import { startSprog, LANG, SPROG, saetSprog } from './i18n.js?v=26';
 import { mount } from './viewer3d.js';
 import { eksamen } from './eksamen.js';
-import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=25';
-import { synopsis } from './synopsis.js?v=25';
-import { tutor } from './tutor.js?v=25';
+import { filer, filMeta, filIndlaes, filSky, filSync, filLogUd } from './filer.js?v=26';
+import { synopsis } from './synopsis.js?v=26';
+import { tutor } from './tutor.js?v=26';
 startSprog();
 {
 const OB = window.OB;
@@ -28,6 +28,19 @@ const SEMS = [...new Set(Object.values(SEM).flat())].sort();
 const semOn = n => !Array.isArray(S.sem) || S.sem.includes(n);
 const kapSyn = k => !SEM[k.id] || SEM[k.id].some(semOn);
 const semBar = () => `<div class="sembar" role="group" aria-label="Semestre"><span class="mut">Mine semestre</span>${SEMS.map(n => `<button type="button" class="chip semc${semOn(n) ? ' on' : ''}" data-sem="${n}" aria-pressed="${semOn(n)}">${n}. semester</button>`).join('')}</div>`;
+// Min profil: uddannelse og mål. Gemmes i S og følger med brugerens data.
+const profilKort = () => `<section class="profil card" aria-labelledby="pf"><h2 id="pf">Min profil</h2>
+  <p class="mut">Vælg din uddannelse. Anatomi og fysiologi i Origo gælder alle sundhedsuddannelser.</p>
+  <div class="sembar" role="group" aria-label="Uddannelse">${UDD.map(([k, t]) => `<button type="button" class="chip semc${S.udd === k ? ' on' : ''}" data-udd="${k}" aria-pressed="${S.udd === k}">${t}</button>`).join('')}</div>
+  ${S.udd === 'andre' ? `<input class="pfin" id="pfAndet" type="text" maxlength="60" value="${esc(S.uddAndet)}" placeholder="Hvilken uddannelse? Fx radiografi, jordemoder, bioanalytiker" aria-label="Din uddannelse">` : ''}
+  <input class="pfin" id="pfMaal" type="text" maxlength="140" value="${esc(S.maal)}" placeholder="Dit mål, fx bestå anatomieksamen i januar" aria-label="Dit mål">
+  ${S.udd && S.udd !== 'fys' ? '<p class="mut small">Eksamensforløbet og synopsis-hjælperen er skrevet til fysioterapi. Resten af indholdet kan alle bruge.</p>' : ''}</section>`;
+function profilWire() {
+  $$('[data-udd]').forEach(b => b.onclick = () => { S.udd = S.udd === b.dataset.udd ? '' : b.dataset.udd; save(); route(); });
+  const m = $('#pfMaal'), o = $('#pfAndet');
+  if (m) m.onchange = () => { S.maal = m.value.trim().slice(0, 140); save(); };
+  if (o) o.onchange = () => { S.uddAndet = o.value.trim().slice(0, 60); save(); };
+}
 function semWire() {
   $$('[data-sem]').forEach(b => b.onclick = () => {
     const n = +b.dataset.sem, cur = Array.isArray(S.sem) ? S.sem.slice() : SEMS.slice();
@@ -50,12 +63,15 @@ const lessonDone = kap => LES(kap).filter((_, i) => S.done[`${kap}-${i + 1}`]).l
 
 // ---------- fremgang ----------
 const KEY = 'oevebord2';
-const DEF = { sem: null, done: {}, quiz: {}, xp: 0, days: [], cards: {}, stats: {}, mine: [], noter: [], fnavn: {}, eksamen: '', sidst: '', scope: 'alt', scope3d: 'skulder' };
+const DEF = { sem: null, done: {}, quiz: {}, xp: 0, days: [], cards: {}, stats: {}, mine: [], noter: [], fnavn: {}, eksamen: '', udd: '', uddAndet: '', maal: '', sidst: '', scope: 'alt', scope3d: 'skulder' };
 let S = { ...DEF };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
 if (S.scope3d !== 'alle' && (!KAP[S.scope3d] || !KAP[S.scope3d].r3d)) S.scope3d = KAPS.find(k => k.r3d).id;
 if (!Array.isArray(S.sem) || !S.sem.length) S.sem = null;
 if (!Array.isArray(S.mine)) S.mine = [];
+const UDD = [['fys', 'Fysioterapi'], ['syg', 'Sygepleje'], ['erg', 'Ergoterapi'], ['med', 'Medicin'], ['andre', 'Andre sundhedsfag']];
+if (!UDD.some(([k]) => k === S.udd)) S.udd = '';
+S.uddAndet = String(S.uddAndet || '').slice(0, 60); S.maal = String(S.maal || '').slice(0, 140);
 if (!Array.isArray(S.noter)) S.noter = [];
 if (!S.fnavn || typeof S.fnavn !== 'object') S.fnavn = {};
 if (S.scope !== 'alt' && S.scope !== 'egne' && !KAP[S.scope]) S.scope = 'alt';
@@ -317,11 +333,11 @@ function home() {
   <a class="exban" href="#tutor"><span><span class="eyebrow">Nyt · Øvelser</span><b>Spørg din tutor</b><span class="mut">Stil et spørgsmål og få svar fra lektionerne, eksamenssvarene og dine egne noter, med kilde. Den gætter ikke.</span></span><span class="btn acc">Prøv tutoren →</span></a>
   ${semOn(2) ? `<a class="exban" href="#synopsis"><span><span class="eyebrow">Eksamen · 2. semester · del 1</span><b>Synopsis-hjælper til holdtræning</b><span class="mut">Vælg målgruppe og træningsform, og få hjælp til synopsis og eksamination.</span></span><span class="btn line">Åbn hjælperen →</span></a>` : ''}
   ${semOn(2) || semOn(3) ? `<a class="exban" href="#eks/fys"><span><span class="eyebrow">Eksamen · 3. semester · humanfysiologi</span><b>Fysiologi-eksamen: de kendte spørgsmål</b><span class="mut">Kredsløb, åndedræt, muskler, træning og stofskifte med stikord, modelbesvarelser og quiz.</span></span><span class="btn line">Åbn</span></a>` : ''}
-  <section aria-labelledby="kh" style="margin-bottom:34px"><h2 id="kh" style="margin-bottom:14px">Kapitler</h2>${semBar()}<div class="kgrid">${OB.KAPITLER.filter(kapSyn).map(kapCard).join('')}</div></section>
+  <section aria-labelledby="kh" style="margin-bottom:34px"><h2 id="kh" style="margin-bottom:14px">Kapitler</h2>${profilKort()}${semBar()}<div class="kgrid">${OB.KAPITLER.filter(kapSyn).map(kapCard).join('')}</div></section>
   <section class="card" aria-labelledby="wh"><h2 id="wh" style="font-size:22px;margin-bottom:8px">Det driller dig lige nu</h2>${weak.length
     ? `<ul class="plain weak">${weak.map(([id, s]) => `<li><span>${CARD[id].q}</span><span>${s.w} forkert, ${s.r} rigtigt</span></li>`).join('')}</ul>`
     : `<p class="mut" style="margin:0">Her samler Origo det, du svarer forkert på, så du ved, hvad du skal øve. Tag en lektion eller en repetitionsrunde for at komme i gang.</p>`}</section>`;
-  semWire();
+  semWire(); profilWire();
   $('#setEx').onclick = () => { const b = $('#exBox'); b.hidden = !b.hidden; if (!b.hidden) $('#exD').focus(); };
   $('#exOk').onclick = () => { S.eksamen = $('#exD').value; save(); home(); };
   $('#goRep').onclick = () => { S.scope = 'alt'; pmode = 'kort'; save(); };
