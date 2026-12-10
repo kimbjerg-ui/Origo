@@ -1,4 +1,4 @@
-// Figurer fra OpenStax, Anatomy and Physiology 2e (Betts m.fl., Rice University), CC BY 4.0.
+// Figurer fra OpenStax, Anatomy and Physiology 2e (Betts m.fl., Rice University), CC BY-NC-SA 4.0 (ikke-kommerciel brug; bogens egen side).
 // Adgang gratis på https://openstax.org/books/anatomy-and-physiology-2e/pages/1-introduction
 Object.assign(OB.PLANCHER, {
  "os-108-directional-terms": {
